@@ -1,0 +1,598 @@
+{
+	"version": 3,
+	"currency": "USD",
+	"money": {},
+	"models": [
+		{
+			"id": "deepseek-v4.1-flash-1214",
+			"displayName": "DeepSeek V4.1 Flash 1214",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": null,
+			"inputModalities": [
+				"text",
+				"image"
+			],
+			"speedTokensPerSecond": 170,
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 120,
+					"cachedInputNanoUsdPerToken": 9,
+					"outputNanoUsdPerToken": 360
+				},
+				"member": {
+					"inputNanoUsdPerToken": 80,
+					"cachedInputNanoUsdPerToken": 6,
+					"outputNanoUsdPerToken": 240
+				}
+			},
+			"section": "standard",
+			"disclosure": null
+		},
+		{
+			"id": "deepseek-v4.1-flash-1017",
+			"displayName": "DeepSeek V4.1 Flash 1017",
+			"status": "available",
+			"quantization": "fp8",
+			"contextTokens": 1048576,
+			"maxOutputTokens": 262144,
+			"inputModalities": [
+				"text",
+				"image"
+			],
+			"speedTokensPerSecond": 200,
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 60,
+					"cachedInputNanoUsdPerToken": 7,
+					"outputNanoUsdPerToken": 240
+				},
+				"member": {
+					"inputNanoUsdPerToken": 20,
+					"cachedInputNanoUsdPerToken": 5,
+					"outputNanoUsdPerToken": 160
+				}
+			},
+			"section": "standard",
+			"disclosure": null
+		},
+		{
+			"id": "kimi-k3.1-pro",
+			"displayName": "Kimi K3.1 Pro",
+			"section": "standard",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": 131072,
+			"inputModalities": [
+				"text",
+				"image"
+			],
+			"speedTokensPerSecond": 200,
+			"disclosure": null,
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 1050,
+					"cachedInputNanoUsdPerToken": 450,
+					"outputNanoUsdPerToken": 7500
+				},
+				"member": {
+					"inputNanoUsdPerToken": 700,
+					"cachedInputNanoUsdPerToken": 300,
+					"outputNanoUsdPerToken": 5000
+				}
+			}
+		},
+		{
+			"id": "minimax-m3.1-flash",
+			"displayName": "MiniMax M3.1 Flash",
+			"section": "standard",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": 512000,
+			"inputModalities": [
+				"text",
+				"image"
+			],
+			"speedTokensPerSecond": 200,
+			"disclosure": null,
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 60,
+					"cachedInputNanoUsdPerToken": 6,
+					"outputNanoUsdPerToken": 240
+				},
+				"member": {
+					"inputNanoUsdPerToken": 40,
+					"cachedInputNanoUsdPerToken": 4,
+					"outputNanoUsdPerToken": 160
+				}
+			}
+		},
+		{
+			"id": "ergo-1.0",
+			"displayName": "Amazon Ergo 1.0",
+			"section": "standard",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": 131072,
+			"inputModalities": [
+				"text"
+			],
+			"speedTokensPerSecond": 300,
+			"disclosure": null,
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 2400,
+					"cachedInputNanoUsdPerToken": 60,
+					"outputNanoUsdPerToken": 4500
+				},
+				"member": {
+					"inputNanoUsdPerToken": 1600,
+					"cachedInputNanoUsdPerToken": 40,
+					"outputNanoUsdPerToken": 3000
+				}
+			}
+		},
+		{
+			"id": "hy4-flash",
+			"displayName": "Tencent Hy4 Flash",
+			"section": "standard",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1024000,
+			"maxOutputTokens": 64000,
+			"inputModalities": [
+				"text",
+				"image"
+			],
+			"speedTokensPerSecond": 225,
+			"disclosure": null,
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 210,
+					"cachedInputNanoUsdPerToken": 9,
+					"outputNanoUsdPerToken": 840
+				},
+				"member": {
+					"inputNanoUsdPerToken": 140,
+					"cachedInputNanoUsdPerToken": 6,
+					"outputNanoUsdPerToken": 560
+				}
+			}
+		},
+		{
+			"id": "mimo-v2.6-flash",
+			"displayName": "Xiaomi MiMo V2.6 Flash",
+			"section": "standard",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": 131072,
+			"inputModalities": [
+				"text"
+			],
+			"speedTokensPerSecond": 37,
+			"disclosure": null,
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 420,
+					"cachedInputNanoUsdPerToken": 9,
+					"outputNanoUsdPerToken": 840
+				},
+				"member": {
+					"inputNanoUsdPerToken": 280,
+					"cachedInputNanoUsdPerToken": 6,
+					"outputNanoUsdPerToken": 560
+				}
+			}
+		},
+		{
+			"id": "glm-5.3-flash",
+			"displayName": "GLM 5.3 Flash",
+			"section": "standard",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": 131072,
+			"inputModalities": [
+				"text",
+				"image",
+				"video"
+			],
+			"speedTokensPerSecond": null,
+			"disclosure": null,
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 225,
+					"cachedInputNanoUsdPerToken": 45,
+					"outputNanoUsdPerToken": 750
+				},
+				"member": {
+					"inputNanoUsdPerToken": 150,
+					"cachedInputNanoUsdPerToken": 30,
+					"outputNanoUsdPerToken": 500
+				}
+			}
+		},
+		{
+			"id": "qwen4-35b",
+			"displayName": "Qwen4 35B-A3B",
+			"section": "standard",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": 131072,
+			"inputModalities": [
+				"text",
+				"image"
+			],
+			"speedTokensPerSecond": 152,
+			"disclosure": null,
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 180,
+					"cachedInputNanoUsdPerToken": 9,
+					"outputNanoUsdPerToken": 1080
+				},
+				"member": {
+					"inputNanoUsdPerToken": 120,
+					"cachedInputNanoUsdPerToken": 6,
+					"outputNanoUsdPerToken": 720
+				}
+			}
+		},
+		{
+			"id": "minimax-m4",
+			"displayName": "MiniMax M4",
+			"section": "standard",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1000000,
+			"maxOutputTokens": 500000,
+			"inputModalities": [
+				"text",
+				"image",
+				"video"
+			],
+			"speedTokensPerSecond": null,
+			"disclosure": null,
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 2400,
+					"cachedInputNanoUsdPerToken": 150,
+					"outputNanoUsdPerToken": 9300
+				},
+				"member": {
+					"inputNanoUsdPerToken": 1600,
+					"cachedInputNanoUsdPerToken": 100,
+					"outputNanoUsdPerToken": 6200
+				}
+			}
+		},
+		{
+			"id": "glm-5.4",
+			"displayName": "GLM 5.4",
+			"section": "standard",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1000000,
+			"maxOutputTokens": 131072,
+			"inputModalities": [
+				"text",
+				"image",
+				"video"
+			],
+			"speedTokensPerSecond": null,
+			"disclosure": null,
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 720,
+					"cachedInputNanoUsdPerToken": 135,
+					"outputNanoUsdPerToken": 2280
+				},
+				"member": {
+					"inputNanoUsdPerToken": 480,
+					"cachedInputNanoUsdPerToken": 90,
+					"outputNanoUsdPerToken": 1520
+				}
+			}
+		},
+		{
+			"id": "glm-5.3-flash-cyber",
+			"displayName": "GLM 5.3 Flash Cyber",
+			"section": "cyber",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": 131072,
+			"inputModalities": [
+				"text",
+				"image"
+			],
+			"speedTokensPerSecond": 80,
+			"disclosure": "A modified version of GLM 5.3 Flash with its refusal behaviour reduced. Not the original weights.",
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 360,
+					"cachedInputNanoUsdPerToken": 75,
+					"outputNanoUsdPerToken": 1500
+				},
+				"member": {
+					"inputNanoUsdPerToken": 240,
+					"cachedInputNanoUsdPerToken": 50,
+					"outputNanoUsdPerToken": 1000
+				}
+			}
+		},
+		{
+			"id": "qwen4-35b-cyber",
+			"displayName": "Qwen4 35B-A3B Cyber",
+			"section": "cyber",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": 131072,
+			"inputModalities": [
+				"text",
+				"image"
+			],
+			"speedTokensPerSecond": 130,
+			"disclosure": "A modified version of Qwen4 35B-A3B with its refusal behaviour reduced. Not the original weights.",
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 150,
+					"cachedInputNanoUsdPerToken": 23,
+					"outputNanoUsdPerToken": 480
+				},
+				"member": {
+					"inputNanoUsdPerToken": 100,
+					"cachedInputNanoUsdPerToken": 15,
+					"outputNanoUsdPerToken": 320
+				}
+			}
+		},
+		{
+			"id": "glm-5.3-cyber",
+			"displayName": "GLM 5.3 Cyber",
+			"section": "cyber",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": 131072,
+			"inputModalities": [
+				"text"
+			],
+			"speedTokensPerSecond": 75,
+			"disclosure": "A modified version of GLM 5.3 with its refusal behaviour reduced. Not the original weights.",
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 3000,
+					"cachedInputNanoUsdPerToken": 450,
+					"outputNanoUsdPerToken": 6000
+				},
+				"member": {
+					"inputNanoUsdPerToken": 2000,
+					"cachedInputNanoUsdPerToken": 300,
+					"outputNanoUsdPerToken": 4000
+				}
+			}
+		},
+		{
+			"id": "deepseek-v4.1-flash-cyber",
+			"displayName": "DeepSeek V4.1 Flash 1214 Cyber",
+			"section": "cyber",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": 131072,
+			"inputModalities": [
+				"text",
+				"image"
+			],
+			"speedTokensPerSecond": 80,
+			"disclosure": "A modified version of DeepSeek V4.1 Flash 1214 with its refusal behaviour reduced. Not the original weights.",
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 360,
+					"cachedInputNanoUsdPerToken": 57,
+					"outputNanoUsdPerToken": 1350
+				},
+				"member": {
+					"inputNanoUsdPerToken": 240,
+					"cachedInputNanoUsdPerToken": 38,
+					"outputNanoUsdPerToken": 900
+				}
+			}
+		},
+		{
+			"id": "deepseek-v4.1-flash-fast-cyber",
+			"displayName": "DeepSeek V4.1 Flash 1214 Fast Cyber",
+			"section": "cyber",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": 131072,
+			"inputModalities": [
+				"text",
+				"image"
+			],
+			"speedTokensPerSecond": 250,
+			"disclosure": "A modified version of DeepSeek V4.1 Flash 1214 with its refusal behaviour reduced. Not the original weights.",
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 360,
+					"cachedInputNanoUsdPerToken": 75,
+					"outputNanoUsdPerToken": 1350
+				},
+				"member": {
+					"inputNanoUsdPerToken": 240,
+					"cachedInputNanoUsdPerToken": 50,
+					"outputNanoUsdPerToken": 900
+				}
+			}
+		},
+		{
+			"id": "kimi-k3.1-pro-cyber",
+			"displayName": "Kimi K3.1 Pro Cyber",
+			"section": "cyber",
+			"status": "available",
+			"quantization": null,
+			"contextTokens": 1048576,
+			"maxOutputTokens": 131072,
+			"inputModalities": [
+				"text",
+				"image"
+			],
+			"speedTokensPerSecond": 60,
+			"disclosure": "A modified version of Kimi K3.1 Pro with its refusal behaviour reduced. Not the original weights.",
+			"prices": {
+				"payg": {
+					"inputNanoUsdPerToken": 4500,
+					"cachedInputNanoUsdPerToken": 450,
+					"outputNanoUsdPerToken": 9000
+				},
+				"member": {
+					"inputNanoUsdPerToken": 3000,
+					"cachedInputNanoUsdPerToken": 300,
+					"outputNanoUsdPerToken": 6000
+				}
+			}
+		}
+	],
+	"sections": {
+		"standard": {
+			"displayName": "Models"
+		},
+		"cyber": {
+			"displayName": "Cyber"
+		}
+	},
+	"limitsNote": {},
+	"priceClasses": {
+		"payg": {
+			"displayName": "Pay as you go"
+		},
+		"member": {
+			"displayName": "SuperPass member"
+		}
+	},
+	"superPass": {
+		"id": "superpass",
+		"displayName": "CheapSeek SuperPass",
+		"shortName": "SuperPass",
+		"memberDiscountPct": 60,
+		"prices": [
+			{
+				"id": "superpass-monthly",
+				"interval": "month",
+				"intervalCount": 1,
+				"amountCents": 700
+			},
+			{
+				"id": "superpass-annual",
+				"interval": "year",
+				"intervalCount": 1,
+				"amountCents": 6000,
+				"highlight": "best-value"
+			}
+		],
+		"renewalGrace": {
+			"rails": [
+				"india_upi"
+			],
+			"days": 3
+		},
+		"annualRefund": {
+			"deductPriceId": "superpass-monthly",
+			"fullRefundDays": 14,
+			"paymentFee": {
+				"basisPoints": 450,
+				"fixedCents": 40
+			}
+		},
+		"freeCredits": {
+			"models": [
+				"deepseek-v4.1-flash-1017"
+			],
+			"weekly": {
+				"inputTokens": 125000000,
+				"outputTokens": 2300000,
+				"freshInputTokens": 12500000
+			},
+			"fiveHour": {
+				"windowSeconds": 18000,
+				"inputTokens": 25000000,
+				"outputTokens": 500000,
+				"freshInputTokens": 2500000
+			},
+			"fullSpeedRequests": 1000,
+			"fullSpeedMinBalanceCents": 100,
+			"throttledRequestsPerMinute": 20,
+			"rollover": false
+		}
+	},
+	"teamPass": {
+		"id": "teampass",
+		"displayName": "TeamPass",
+		"interval": "month",
+		"intervalCount": 1,
+		"minSeats": 5,
+		"presets": [
+			{
+				"seats": 5,
+				"amountCents": 3000
+			},
+			{
+				"seats": 10,
+				"amountCents": 5900
+			},
+			{
+				"seats": 25,
+				"amountCents": 12900
+			}
+		],
+		"selfServeMaxCents": 100000,
+		"discountBasisPriceId": "superpass-monthly",
+		"includedUsageMicroUsd": 0,
+		"seatChanges": {
+			"add": "prorate_now",
+			"remove": "next_renewal"
+		},
+		"cancellation": "end_of_paid_month_no_refund",
+		"memberSpendCaps": true
+	},
+	"topUp": {
+		"minCents": 500,
+		"maxCents": 100000,
+		"feeFreeFromCents": 1000,
+		"presetsCents": [
+			500,
+			1000,
+			2500,
+			5000,
+			10000
+		]
+	},
+	"concurrency": {
+		"tiers": [
+			{
+				"lifetimeTopUpCents": 0,
+				"payg": 3,
+				"member": 6
+			}
+		]
+	},
+	"grace": {
+		"enabled": true,
+		"requiresPriorTopUp": true,
+		"maxCostCents": 50
+	},
+	"lowBalanceAlert": {
+		"defaultThresholdCents": 200,
+		"enabledByDefault": true
+	}
+}

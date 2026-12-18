@@ -1,0 +1,214 @@
+@import "tailwindcss";
+@plugin "tailwindcss-animate";
+@custom-variant dark (&:is(.dark *));
+
+/* CheapSeek's brand colours on LLM Gateway's token names. */
+:root {
+	color-scheme: light;
+	--page: #ebe8dc;
+	--background: #f4f2e9;
+	--foreground: #24231f;
+	--card: #fbfaf5;
+	--card-foreground: #24231f;
+	--popover: #fbfaf5;
+	--popover-foreground: #24231f;
+	--primary: #ff5b25;
+	--primary-foreground: #ffffff;
+	--primary-text: #b83409;
+	--secondary: #dfdbcc;
+	--secondary-foreground: #24231f;
+	--muted: #ebe8dc;
+	--muted-foreground: #5c5a52;
+	--accent: #ebe8dc;
+	--accent-foreground: #24231f;
+	--destructive: #ad2418;
+	--destructive-foreground: #fbfaf5;
+	--positive: #17703a;
+	--warning: #855000;
+	--border: #d5d2c7;
+	--input: #c4c0b2;
+	--ring: #1b6a94;
+	--chart-1: #ff5b25;
+	--chart-2: #8d8a7e;
+	--chart-3: #c4c0b2;
+	/* Models or keys side by side. The order keeps neighbours apart for colour-blind readers. */
+	--series-1: #ff5b25;
+	--series-2: #00b894;
+	--series-3: #6a4ce2;
+	--series-4: #f2a600;
+	--series-5: #257de0;
+	--series-6: #ee7fac;
+	--overlay: rgb(36 35 31 / 0.45);
+	--radius: 0.625rem;
+	/* How large the console is drawn. Phones stay at 1, so text reads well and buttons are easy to tap. */
+	--page-scale: 1;
+	/* Line height of button text. At 90% an odd number puts the letters level with the icon. */
+	--button-leading: 20px;
+	--sidebar: #fbfaf5;
+	--sidebar-foreground: #24231f;
+	--sidebar-primary: #24231f;
+	--sidebar-primary-foreground: #f4f2e9;
+	--sidebar-accent: #ebe8dc;
+	--sidebar-accent-foreground: #24231f;
+	--sidebar-border: #d5d2c7;
+	--sidebar-ring: #1b6a94;
+}
+
+/* Sizes are in rem, so this one number draws the pages 10% smaller on tablets and up. */
+@media (min-width: 48rem) {
+	:root {
+		--page-scale: 0.9;
+		--button-leading: 19px;
+	}
+}
+
+.dark {
+	color-scheme: dark;
+	--page: #0e0d0b;
+	--background: #141310;
+	--foreground: #f1eee3;
+	--card: #1c1b17;
+	--card-foreground: #f1eee3;
+	--popover: #1c1b17;
+	--popover-foreground: #f1eee3;
+	--primary: #ff6a36;
+	--primary-foreground: #ffffff;
+	--primary-text: #ff8a5c;
+	--secondary: #2b2924;
+	--secondary-foreground: #f1eee3;
+	--muted: #2b2924;
+	--muted-foreground: #a8a498;
+	--accent: #2b2924;
+	--accent-foreground: #f1eee3;
+	--destructive: #ff8d82;
+	--destructive-foreground: #1a0f09;
+	--positive: #6fd596;
+	--warning: #f2b650;
+	--border: #34322c;
+	--input: #45423a;
+	--ring: #7cc7ee;
+	--chart-1: #ff6a36;
+	--chart-2: #8d8a7e;
+	--chart-3: #5c5a52;
+	--series-1: #ff6a36;
+	--series-2: #00a888;
+	--series-3: #9887ef;
+	--series-4: #d28e05;
+	--series-5: #338ced;
+	--series-6: #e24d8b;
+	--overlay: rgb(0 0 0 / 0.6);
+	--sidebar: #1c1b17;
+	--sidebar-foreground: #f1eee3;
+	--sidebar-primary: #f1eee3;
+	--sidebar-primary-foreground: #1c1b17;
+	--sidebar-accent: #2b2924;
+	--sidebar-accent-foreground: #f1eee3;
+	--sidebar-border: #34322c;
+	--sidebar-ring: #7cc7ee;
+}
+
+@theme inline {
+	--font-sans: var(--font-dm), system-ui, sans-serif;
+	--font-mono: var(--font-plex), ui-monospace, monospace;
+	--font-display: var(--font-overpass), system-ui, sans-serif;
+	--color-page: var(--page);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary-text: var(--primary-text);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-positive: var(--positive);
+	--color-warning: var(--warning);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
+	--color-chart-3: var(--chart-3);
+	--color-overlay: var(--overlay);
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+	html {
+		font-size: calc(100% * var(--page-scale));
+	}
+	/* The sidebar and its menu undo that and keep their full size. Nothing in them moves or fades. */
+	.full-size {
+		--spacing: calc(0.25rem / var(--page-scale));
+		--text-xs: calc(0.75rem / var(--page-scale));
+		--text-sm: calc(0.875rem / var(--page-scale));
+		--text-base: calc(1rem / var(--page-scale));
+		--text-xl: calc(1.25rem / var(--page-scale));
+		--radius: calc(0.625rem / var(--page-scale));
+	}
+	.full-size,
+	.full-size * {
+		animation: none !important;
+		transition: none !important;
+	}
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		@apply bg-page text-foreground m-0 font-sans;
+		/* IBM Plex Mono ships in two weights here, so nothing may fake a bolder one. */
+		font-synthesis: none;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+	}
+	/* Three levels of type. Overpass (font-display): titles and large figures. DM Sans, the default:
+	   names, text and controls. IBM Plex Mono: details, which are small print, IDs, dates and figures.
+	   Small controls opt out with font-sans. */
+	.text-xs,
+	.tabular-nums,
+	code,
+	kbd,
+	pre {
+		@apply font-mono;
+	}
+	a:focus-visible,
+	button:focus-visible,
+	[tabindex]:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+	::selection {
+		background: var(--primary);
+		color: var(--primary-foreground);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

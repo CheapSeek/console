@@ -1,0 +1,54 @@
+{
+	"name": "console-gateway",
+	"version": "0.1.0",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"type": "module",
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"dev": "node scripts/console.mjs dev",
+		"build": "node scripts/console.mjs build",
+		"start": "node scripts/console.mjs start",
+		"typecheck": "node scripts/console.mjs plans && tsc --noEmit",
+		"test": "node scripts/console.mjs plans && node --test \"tests/*.test.ts\""
+	},
+	"dependencies": {
+		"@clerk/react": "6.18.8",
+		"@radix-ui/react-alert-dialog": "1.1.15",
+		"@radix-ui/react-dialog": "^1.1.15",
+		"@radix-ui/react-dropdown-menu": "2.1.16",
+		"@radix-ui/react-icons": "1.3.2",
+		"@radix-ui/react-label": "2.1.8",
+		"@radix-ui/react-popover": "^1.1.15",
+		"@radix-ui/react-progress": "^1.1.8",
+		"@radix-ui/react-select": "^2.2.6",
+		"@radix-ui/react-separator": "^1.1.8",
+		"@radix-ui/react-slot": "1.2.4",
+		"@radix-ui/react-switch": "1.2.6",
+		"@radix-ui/react-tabs": "^1.1.13",
+		"@radix-ui/react-toast": "1.2.15",
+		"@radix-ui/react-tooltip": "^1.2.8",
+		"@tanstack/react-query": "5.107.1",
+		"class-variance-authority": "0.7.1",
+		"clsx": "^2.1.1",
+		"cmdk": "^1.1.1",
+		"lucide-react": "^0.548.0",
+		"next": "16.5.1",
+		"next-themes": "^0.4.6",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"recharts": "^2.15.4",
+		"tailwind-merge": "^3.3.1",
+		"tailwindcss-animate": "1.0.7"
+	},
+	"devDependencies": {
+		"@tailwindcss/postcss": "4.1.16",
+		"@types/node": "^24.0.0",
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
+		"tailwindcss": "4.1.16",
+		"typescript": "^5.9.3"
+	}
+}

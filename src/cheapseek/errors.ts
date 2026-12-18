@@ -1,0 +1,68 @@
+/** The API's error codes in plain words (packages/contracts gateway.md, section 4). */
+export const gatewayErrors: Record<
+  string,
+  { status: number; message: string }
+> = {
+  insufficient_balance: {
+    status: 402,
+    message:
+      "Your balance is zero or lower and the grace request is used. Top up to continue.",
+  },
+  team_pass_inactive: {
+    status: 402,
+    message:
+      "The team’s TeamPass has ended and the team is set to stop all use. Renew the pass to continue.",
+  },
+  member_spend_cap: {
+    status: 402,
+    message:
+      "You reached the spend cap the team set for you. Ask a team admin to raise it, or wait for it to reset.",
+  },
+  key_spend_cap: {
+    status: 402,
+    message:
+      "This key reached its spend cap. Raise the cap or wait for it to reset.",
+  },
+  concurrency_limit: {
+    status: 429,
+    message:
+      "All your request slots are in use. Retry when a running request finishes.",
+  },
+  free_rate_limit: {
+    status: 429,
+    message:
+      "Free requests are slowed down now. Top up to bring back full speed.",
+  },
+  team_seat_required: {
+    status: 403,
+    message: "This key belongs to a team you no longer have a seat in.",
+  },
+  invalid_api_key: {
+    status: 401,
+    message: "The key is wrong or was revoked. Check it or create a new one.",
+  },
+  api_key_expired: {
+    status: 401,
+    message: "The key passed its expiry date. Use another key.",
+  },
+  account_suspended: {
+    status: 403,
+    message: "This account can’t send requests. Contact support for help.",
+  },
+};
+
+/** The Console API's team refusals in plain words (Problem codes in contract/console-api.openapi.yaml). */
+export const teamErrors: Record<string, string> = {
+  team_limit_reached:
+    "You already own as many teams as one person can. Leave or close one first.",
+  team_pass_inactive:
+    "This team has no active TeamPass, so no one can be invited or join. Ask the team’s owner to renew it.",
+  team_seats_full:
+    "Every seat is taken or has an open invite. Free a seat or revoke an invite first.",
+  invite_invalid:
+    "This invite has expired, was cancelled, or was already used. Ask the team for a new one.",
+  invite_email_mismatch:
+    "This invite was sent to a different email. Sign in with that email, or ask the team to invite this one.",
+  invite_exists: "This email already has an open invite.",
+  already_member: "This person is already in the team.",
+};

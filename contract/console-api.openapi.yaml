@@ -1,0 +1,1010 @@
+# CheapSeek's console API, as the console uses it. src/cheapseek/api-schema.ts is generated from
+# this file. GET /console/reseller (the Reseller schema) is not served yet.
+openapi: 3.1.0
+info:
+  title: CheapSeek Console API
+  version: 2.0.0
+  description: |
+    API used by the signed-in console (apps/web). Served by services/control on API_ORIGIN.
+    Version 2 (2026-12-05): prepaid balance billed per token, SuperPass membership, accounts.
+    Auth: Clerk session token as `Authorization: Bearer <clerk session JWT>`. Every console call acts on the
+    caller's personal account (team accounts later add an `X-Account-Id` header; not in this version).
+    Money: integers in micro-USD (`…MicroUsd`, 1 USD = 1,000,000) or cents (`…Cents`) where the field says so.
+    The console formats them; it never does price arithmetic except previews built from /public/plans.
+    Errors use RFC 7807 problem+json (see Problem). Lists are cursor paginated, newest first.
+servers:
+  - url: https://api.cheapseek.ai
+    description: Production. (This copy names the public API only.)
+security:
+  - clerkSession: []
+paths:
+  /console/me:
+    get:
+      summary: Who is signed in, their account, membership and feature flags. The console shell loads this first.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/balance:
+    get:
+      summary: Live balance, free credits, grace state and lifetime totals. Same numbers the gateway enforces.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Balance" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/usage:
+    get:
+      summary: Usage time series for the Home chart.
+      description: |
+        Buckets: 1h → 1 minute, 24h → 1 hour, 7d → 1 hour, 30d → 1 day, 90d → 1 day. Empty buckets are returned
+        with zeros so the chart has no gaps. 1h and 24h come from the request log, longer ranges from hourly rollups.
+      parameters:
+        - { name: range, in: query, schema: { type: string, enum: [1h, 24h, 7d, 30d, 90d], default: 7d } }
+        - { name: keyId, in: query, schema: { type: string }, description: Only this key. }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/UsageSeries" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/activity:
+    get:
+      summary: Request log (last 90 days), newest first.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: keyId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ok, error, cancelled, rejected] } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, nextCursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/ActivityEntry" } }
+                  nextCursor: { type: [string, "null"] }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/activity/{requestId}:
+    get:
+      summary: One request in detail (no prompt or reply content is ever stored).
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityDetail" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/api-keys:
+    get:
+      summary: List API keys (never returns the secret).
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [active, revoked, all], default: active } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, counts, nextCursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/ApiKey" } }
+                  nextCursor: { type: [string, "null"] }
+                  counts: { type: object, required: [active, revoked], properties: { active: { type: integer }, revoked: { type: integer } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      summary: Create an API key. The full secret is returned once.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ApiKeyInput" } } }
+      responses:
+        "200":
+          description: Replay of an earlier create with the same Idempotency-Key. Same key, no secret.
+          content: { application/json: { schema: { $ref: "#/components/schemas/ApiKey" } } }
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ApiKey"
+                  - type: object
+                    required: [secret]
+                    properties:
+                      secret: { type: string, description: "Format sk-cs_live_<32 base62 chars>. Shown once." }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/api-keys/{keyId}:
+    patch:
+      summary: Rename a key or change its spend cap or expiry. Send null to clear a cap or expiry.
+      parameters:
+        - { name: keyId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ApiKeyInput" } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ApiKey" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      summary: Revoke a key. Takes effect within 60 seconds everywhere.
+      parameters:
+        - { name: keyId, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Revoked }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/limits:
+    get:
+      summary: Requests-at-once limit, how many are running now, and the tier table.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Limits" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/billing/topups:
+    get:
+      summary: Top-up history.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, nextCursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/TopUp" } }
+                  nextCursor: { type: [string, "null"] }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      summary: Start a top-up. Returns the hosted checkout URL. The balance is credited only when the provider confirms payment.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amountCents]
+              properties:
+                amountCents: { type: integer, description: "Between plans.json topUp.minCents and maxCents." }
+                paymentRail: { type: string, enum: [auto, india_upi, international], default: auto }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [topUp, checkoutUrl]
+                properties:
+                  topUp: { $ref: "#/components/schemas/TopUp" }
+                  checkoutUrl: { type: string, format: uri }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/billing/topups/{topupId}:
+    get:
+      summary: One top-up; the console polls this on return from checkout until status leaves pending.
+      parameters:
+        - { name: topupId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TopUp" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/billing/quote:
+    get:
+      summary: What the customer pays for a top-up amount on a rail (amount + fee), before checkout.
+      parameters:
+        - { name: amountCents, in: query, required: true, schema: { type: integer } }
+        - { name: paymentRail, in: query, schema: { type: string, enum: [auto, india_upi, international], default: auto } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [amountCents, feeCents, totalCents, currency, paymentRail]
+                properties:
+                  amountCents: { type: integer, description: Credited to the balance. }
+                  feeCents: { type: integer, description: "0 from plans.json topUp.feeFreeFromCents." }
+                  totalCents: { type: integer }
+                  currency: { type: string }
+                  paymentRail: { type: string, enum: [india_upi, international] }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/billing/membership/checkout:
+    post:
+      summary: Start SuperPass checkout. Returns a hosted checkout URL.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [priceId]
+              properties:
+                priceId: { type: string, enum: [superpass-monthly, superpass-annual] }
+                paymentRail: { type: string, enum: [auto, india_upi, international], default: auto }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string, format: uri } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/billing/portal:
+    post:
+      summary: Provider's self-serve portal (membership, payment method, invoices).
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string, format: uri } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/billing/alerts:
+    get:
+      summary: Low-balance email setting.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Alerts" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      summary: Change the low-balance email setting.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Alerts" } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Alerts" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/billing/profile:
+    get:
+      summary: Invoice details passed to the payment provider.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/BillingProfile" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      summary: Update invoice details.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BillingProfile" } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/BillingProfile" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams:
+    get:
+      summary: List teams the caller belongs to.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Team" } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      summary: Create a new team account with the caller as owner (max 5 owned teams).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 64 }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Team" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}:
+    get:
+      summary: Get one team the caller belongs to.
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Team" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    patch:
+      summary: Update a team's name or post-pass setting (owner or admin).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                name: { type: string, minLength: 1, maxLength: 64 }
+                stopUseWithoutPass: { type: boolean }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Team" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}/invites:
+    get:
+      summary: List open unexpired invites for a team (owner or admin).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/TeamInvite" } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      summary: Invite a user by email to join the team (owner or admin; only owner may invite admin).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email: { type: string, format: email }
+                role: { type: string, enum: [admin, member] }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/TeamInvite" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}/invites/{inviteId}:
+    delete:
+      summary: Revoke an open invite (owner or admin).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { name: inviteId, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Revoked }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/team-invites/accept:
+    post:
+      summary: Accept a team invitation using its token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Team" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}/members:
+    get:
+      summary: List team members. Owner and admin also see member spend caps and current UTC month spend.
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/TeamMember" } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}/members/{userId}:
+    patch:
+      summary: Update a member's role or per-member spend cap (owner or admin; only owner changes admin roles).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { name: userId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { type: string, enum: [admin, member] }
+                spendCap:
+                  oneOf:
+                    - type: "null"
+                    - $ref: "#/components/schemas/MemberSpendCap"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TeamMemberAdmin" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      summary: Remove a member from the team (or leave), revoking all of their team API keys.
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { name: userId, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Removed }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}/api-keys:
+    get:
+      summary: List team API keys (owner/admin see all keys; member sees only their own).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [active, revoked, all], default: active } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, counts, nextCursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/ApiKey" } }
+                  nextCursor: { type: [string, "null"] }
+                  counts: { type: object, required: [active, revoked], properties: { active: { type: integer }, revoked: { type: integer } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      summary: Create a team API key for the caller. Requires an active TeamPass.
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ApiKeyInput" } } }
+      responses:
+        "200":
+          description: Replay of an earlier create with the same Idempotency-Key. Same key, no secret.
+          content: { application/json: { schema: { $ref: "#/components/schemas/ApiKey" } } }
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ApiKey"
+                  - type: object
+                    required: [secret]
+                    properties:
+                      secret: { type: string, description: "Format sk-cs_live_<32 base62 chars>. Shown once." }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}/api-keys/{keyId}:
+    patch:
+      summary: Update the caller's own team API key.
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { name: keyId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ApiKeyInput" } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ApiKey" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      summary: Revoke a team API key (own key for member; any team key for owner/admin).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { name: keyId, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Revoked }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}/balance:
+    get:
+      summary: Live shared balance and lifetime totals for a team.
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Balance" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}/usage:
+    get:
+      summary: Team usage time series (owner/admin see whole team; member sees only their own).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { name: range, in: query, schema: { type: string, enum: [1h, 24h, 7d, 30d, 90d], default: 7d } }
+        - { name: keyId, in: query, schema: { type: string }, description: Only this key. }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/UsageSeries" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}/activity:
+    get:
+      summary: Team request log (owner/admin see whole team; member sees only their own).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: keyId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ok, error, cancelled, rejected] } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, nextCursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/ActivityEntry" } }
+                  nextCursor: { type: [string, "null"] }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}/activity/{requestId}:
+    get:
+      summary: One team request in detail (owner/admin see any team request; member sees only their own).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityDetail" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}/billing/topups:
+    get:
+      summary: Team top-up history (owner or admin).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, nextCursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/TopUp" } }
+                  nextCursor: { type: [string, "null"] }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      summary: Start a top-up for the team balance (owner or admin).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amountCents]
+              properties:
+                amountCents: { type: integer, description: "Between plans.json topUp.minCents and maxCents." }
+                paymentRail: { type: string, enum: [auto, india_upi, international], default: auto }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [topUp, checkoutUrl]
+                properties:
+                  topUp: { $ref: "#/components/schemas/TopUp" }
+                  checkoutUrl: { type: string, format: uri }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/teams/{teamId}/billing/topups/{topupId}:
+    get:
+      summary: One team top-up (owner or admin).
+      parameters:
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+        - { name: topupId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TopUp" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /public/plans:
+    get:
+      summary: Public, unauthenticated, edge-cached copy of plans.json.
+      security: []
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object } } } }
+  /public/models:
+    get:
+      summary: Public model catalogue with prices per price class (from plans.json models).
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { type: array, items: { $ref: "#/components/schemas/Model" } } } }
+components:
+  securitySchemes:
+    clerkSession: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 128, description: "Client-generated, stable across retries of the same action (the console makes one per dialog). Same key with a different body is 409." }
+  responses:
+    Problem:
+      description: Error
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string, description: "Stable machine code: unauthenticated, forbidden, not_found, validation_failed, conflict, rate_limited, payment_provider_unavailable, reverification_required, account_suspended, team_limit_reached, team_pass_inactive, team_seats_full, invite_invalid, invite_email_mismatch, invite_exists, already_member, reseller_ineligible." }
+        detail: { type: string }
+        requestId: { type: string }
+        fields: { type: object, additionalProperties: { type: string }, description: "Per-field messages for validation_failed." }
+    Me:
+      type: object
+      required: [user, account, membership, priceClass, flags]
+      properties:
+        user:
+          type: object
+          required: [id, email]
+          properties:
+            id: { type: string }
+            email: { type: string, format: email }
+            name: { type: [string, "null"] }
+            country: { type: [string, "null"], description: "ISO 3166-1 alpha-2; picks the payment rail." }
+        account:
+          type: object
+          required: [id, kind, status, createdAt]
+          properties:
+            id: { type: string }
+            kind: { type: string, enum: [personal, team] }
+            status: { type: string, enum: [active, suspended, closed] }
+            createdAt: { type: string, format: date-time }
+        membership:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/Membership"
+        priceClass: { type: string, enum: [payg, member, reseller], description: "reseller while accounts.reseller_status is active (takes precedence; a reseller account holds no pass)." }
+        flags:
+          type: object
+          required: [hasTopUp, hasKey, hasRequest]
+          description: Drives the first-steps checklist.
+          properties:
+            hasTopUp: { type: boolean }
+            hasKey: { type: boolean }
+            hasRequest: { type: boolean }
+    Membership:
+      type: object
+      required: [source, activeUntil, cancelAtPeriodEnd]
+      properties:
+        source: { type: string, enum: [subscription, admin] }
+        priceId: { type: [string, "null"], enum: [superpass-monthly, superpass-annual, null] }
+        status: { type: [string, "null"], enum: [active, past_due, canceled, null] }
+        activeUntil: { type: string, format: date-time }
+        cancelAtPeriodEnd: { type: boolean }
+    Balance:
+      type: object
+      required: [availableMicroUsd, paidMicroUsd, freeMicroUsd, owedMicroUsd, lifetimeTopUpMicroUsd, lifetimeSpendMicroUsd, grace, freeCredits, lowBalance]
+      properties:
+        availableMicroUsd: { type: integer, description: "paid − in-flight holds. May be negative." }
+        paidMicroUsd: { type: integer }
+        freeMicroUsd: { type: integer, description: "Always 0 since 2026-12-16: the free allowance is counted in tokens (see freeCredits). Kept for compatibility." }
+        owedMicroUsd: { type: integer, description: "Amount below zero (0 when positive); the next top-up covers it first." }
+        lifetimeTopUpMicroUsd: { type: integer }
+        lifetimeSpendMicroUsd: { type: integer }
+        grace:
+          type: object
+          required: [eligible, used]
+          properties:
+            eligible: { type: boolean, description: "Grace enabled, the account is active, it has retained (unrefunded) top-up principal, and no grace has been used since its last top-up." }
+            used: { type: boolean, description: "True from the grace request until the next top-up." }
+            maxCostMicroUsd: { type: integer }
+        freeCredits:
+          description: >
+            SuperPass free allowance (plans.json superPass.freeCredits). Null for non-members (and teams without an
+            active TeamPass); for a team member, reflects the calling member's own windows and request count. The
+            console shows two bars, "This 5 hours" and "This week"; each bar shows the fullest of input, fresh
+            (uncached) input and output, with token counts on hover.
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [models, fiveHour, week, fullSpeedRequestsLeft, throttled, throttledRequestsPerMinute]
+              properties:
+                models: { type: array, items: { type: string }, description: Model ids that are free. }
+                fiveHour: { $ref: "#/components/schemas/FreeWindow" }
+                week: { $ref: "#/components/schemas/FreeWindow" }
+                fullSpeedRequestsLeft: { type: integer, description: "Free requests left of the first plans.json fullSpeedRequests (once per account, or per member on a team)." }
+                throttled: { type: boolean, description: "True when free requests are limited to throttledRequestsPerMinute now (full-speed requests used up and paid balance below fullSpeedMinBalanceCents)." }
+                throttledRequestsPerMinute: { type: integer }
+        lowBalance: { type: boolean, description: "Available is below the account's alert threshold." }
+    FreeWindow:
+      type: object
+      required: [inputTokens, outputTokens, freshInputTokens, inputCap, outputCap, freshInputCap, resetsAt]
+      properties:
+        inputTokens: { type: integer, description: Input used in this window, cached and uncached. }
+        outputTokens: { type: integer }
+        freshInputTokens: { type: integer, description: Uncached input used in this window. }
+        inputCap: { type: integer }
+        outputCap: { type: integer }
+        freshInputCap: { type: [integer, "null"], description: Null while there is no separate uncached-input cap. }
+        resetsAt: { type: [string, "null"], format: date-time, description: "When this window ends. Null for fiveHour when no window is open (the next free request opens one; the bar is empty)." }
+    UsageSeries:
+      type: object
+      required: [range, bucket, points, totals]
+      properties:
+        range: { type: string, enum: [1h, 24h, 7d, 30d, 90d] }
+        bucket: { type: string, enum: [minute, hour, day] }
+        points:
+          type: array
+          items: { $ref: "#/components/schemas/UsagePoint" }
+        totals: { $ref: "#/components/schemas/UsagePoint" }
+    UsagePoint:
+      type: object
+      required: [t, requests, inputTokens, cachedInputTokens, outputTokens, spendMicroUsd]
+      properties:
+        t: { type: string, format: date-time, description: "Bucket start (absent meaning: totals use the range start)." }
+        requests: { type: integer }
+        inputTokens: { type: integer, description: Uncached input. }
+        cachedInputTokens: { type: integer }
+        outputTokens: { type: integer }
+        spendMicroUsd: { type: integer }
+    ActivityEntry:
+      type: object
+      required: [id, createdAt, keyId, keyName, model, endpoint, status, inputTokens, cachedInputTokens, outputTokens, costMicroUsd, freeMicroUsd, grace]
+      properties:
+        id: { type: string }
+        createdAt: { type: string, format: date-time }
+        keyId: { type: string }
+        keyName: { type: string }
+        model: { type: string }
+        endpoint: { type: string, enum: [chat.completions, messages, responses] }
+        status: { type: string, enum: [ok, error, cancelled, rejected] }
+        errorCode: { type: [string, "null"], description: "gateway.md section 4 code." }
+        inputTokens: { type: integer }
+        cachedInputTokens: { type: integer }
+        outputTokens: { type: integer }
+        costMicroUsd: { type: integer }
+        freeMicroUsd: { type: integer, description: Part of the cost paid from free credits. }
+        grace: { type: boolean }
+        ttftMs: { type: [integer, "null"] }
+        durationMs: { type: [integer, "null"] }
+    ActivityDetail:
+      allOf:
+        - $ref: "#/components/schemas/ActivityEntry"
+        - type: object
+          required: [priceClass, prices]
+          properties:
+            priceClass: { type: string, enum: [payg, member, reseller] }
+            prices:
+              type: [object, "null"]
+              description: The per-token prices this request was charged at (nano-USD per token). null for refused requests and rows logged before prices were recorded; never substitute zeros.
+              required: [inputNanoUsdPerToken, cachedInputNanoUsdPerToken, outputNanoUsdPerToken]
+              properties:
+                inputNanoUsdPerToken: { type: integer }
+                cachedInputNanoUsdPerToken: { type: integer }
+                outputNanoUsdPerToken: { type: integer }
+            settledAt: { type: string, format: date-time }
+    ApiKeyInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64 }
+        spendCap:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [amountMicroUsd, period]
+              properties:
+                amountMicroUsd: { type: integer, minimum: 1 }
+                period: { type: string, enum: [day, month, total] }
+        expiresAt: { type: [string, "null"], format: date-time }
+    ApiKey:
+      type: object
+      required: [id, name, prefix, createdAt, lastUsedAt, revokedAt, expiresAt, spendCap, spentInPeriodMicroUsd]
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        name: { type: string }
+        prefix: { type: string, description: "First 8 characters after sk-cs_live_, for display." }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: [string, "null"], format: date-time }
+        revokedAt: { type: [string, "null"], format: date-time }
+        expiresAt: { type: [string, "null"], format: date-time }
+        spendCap:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [amountMicroUsd, period]
+              properties:
+                amountMicroUsd: { type: integer }
+                period: { type: string, enum: [day, month, total] }
+        spentInPeriodMicroUsd: { type: integer, description: "Spend in the cap's current period (UTC day/month), or all-time when there is no cap." }
+    Limits:
+      type: object
+      required: [concurrency, tiers]
+      properties:
+        concurrency:
+          type: object
+          required: [limit, running]
+          properties:
+            limit: { type: integer }
+            running: { type: integer }
+        tiers:
+          type: array
+          description: From plans.json concurrency.tiers, with the account's current tier marked.
+          items:
+            type: object
+            required: [lifetimeTopUpCents, payg, member, current]
+            properties:
+              lifetimeTopUpCents: { type: integer }
+              payg: { type: integer }
+              member: { type: integer }
+              current: { type: boolean }
+    TopUp:
+      type: object
+      required: [id, createdAt, amountCents, feeCents, status, paymentRail]
+      properties:
+        id: { type: string }
+        createdAt: { type: string, format: date-time }
+        paidAt: { type: [string, "null"], format: date-time }
+        amountCents: { type: integer, description: Credited to the balance. }
+        feeCents: { type: integer }
+        chargedMinor: { type: [integer, "null"], description: "What the provider charged, in its currency." }
+        currency: { type: [string, "null"] }
+        status: { type: string, enum: [pending, paid, failed, expired, refunded, partially_refunded, disputed] }
+        paymentRail: { type: string, enum: [india_upi, international] }
+        receiptUrl: { type: [string, "null"], format: uri, description: "Provider receipt/invoice when it offers one." }
+    Alerts:
+      type: object
+      required: [lowBalanceEnabled, lowBalanceThresholdCents]
+      properties:
+        lowBalanceEnabled: { type: boolean }
+        lowBalanceThresholdCents: { type: integer, minimum: 0, maximum: 100000 }
+    BillingProfile:
+      type: object
+      properties:
+        legalName: { type: [string, "null"], maxLength: 200 }
+        company: { type: [string, "null"], maxLength: 200 }
+        taxId: { type: [string, "null"], maxLength: 64 }
+        address:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [line1, city, postalCode, country]
+              properties:
+                line1: { type: string }
+                line2: { type: [string, "null"] }
+                city: { type: string }
+                region: { type: [string, "null"] }
+                postalCode: { type: string }
+                country: { type: string, description: ISO 3166-1 alpha-2 }
+    Model:
+      type: object
+      required: [id, displayName, section, status, disclosure, prices]
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        section: { type: string, enum: [standard, cyber], description: "Catalogue section. Cyber models are modified checkpoints." }
+        status: { type: string, enum: [available, coming_soon] }
+        quantization: { type: [string, "null"] }
+        contextTokens: { type: [integer, "null"], description: "Context window in tokens; null when the upstream does not publish it." }
+        maxOutputTokens: { type: [integer, "null"], description: "Largest output per request in tokens; null when unknown." }
+        inputModalities: { type: array, items: { type: string, enum: [text, image, video] }, description: "Input types the serving upstream lists. Image and video are not yet tested end to end." }
+        speedTokensPerSecond: { type: [integer, "null"], description: "Output speed the serving upstream publishes, in tokens per second; null when unknown. Not a guarantee." }
+        disclosure: { type: [string, "null"], description: "Plain-language note on what the model is. Set for every cyber model and for any standard model served from a modified checkpoint; null otherwise. Where it is shown is a site decision." }
+        prices:
+          type: object
+          required: [payg, member, reseller]
+          properties:
+            payg: { $ref: "#/components/schemas/TokenPrices" }
+            member: { $ref: "#/components/schemas/TokenPrices" }
+            reseller: { $ref: "#/components/schemas/TokenPrices" }
+    TokenPrices:
+      type: object
+      required: [inputNanoUsdPerToken, cachedInputNanoUsdPerToken, outputNanoUsdPerToken]
+      properties:
+        inputNanoUsdPerToken: { type: integer }
+        cachedInputNanoUsdPerToken: { type: integer }
+        outputNanoUsdPerToken: { type: integer }
+    Reseller:
+      type: object
+      required: [status, since, application, fee, bonus]
+      properties:
+        status: { type: string, enum: [none, pending_payment, active, revoked], description: "none: never applied. pending_payment: applied, fee not paid yet. revoked: fee refunded or charged back, or removed by CheapSeek; keys work at pay-as-you-go prices." }
+        since: { type: [string, "null"], format: date-time, description: When the account first became an active reseller. }
+        application:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [id, status, createdAt, paidAt]
+              properties:
+                id: { type: string }
+                status: { type: string, enum: [pending_payment, paid, refunded, charged_back, refund_due] }
+                createdAt: { type: string, format: date-time }
+                paidAt: { type: [string, "null"], format: date-time }
+        fee:
+          type: object
+          required: [amountCents, paid, credited, creditedAt, progressCents, targetCents]
+          description: The one-time fee and its credit back once net paid top-ups since becoming a reseller reach targetCents.
+          properties:
+            amountCents: { type: integer }
+            paid: { type: boolean }
+            credited: { type: boolean }
+            creditedAt: { type: [string, "null"], format: date-time }
+            progressCents: { type: integer, description: "Net paid top-ups since becoming a reseller (refunds and chargebacks subtracted), capped at targetCents." }
+            targetCents: { type: integer }
+        bonus:
+          type: object
+          required: [windowDays, windowTopUpCents, bonusPercent, next]
+          description: >
+            Top-up bonus from plans.json reseller.topUpBonus. windowTopUpCents is the net paid top-ups in the last
+            windowDays x 24 h, and bonusPercent the tier that total reaches on its own. A new top-up also counts itself,
+            so the console previews its bonus from plans.json with windowTopUpCents plus the amount.
+          properties:
+            windowDays: { type: integer }
+            windowTopUpCents: { type: integer }
+            bonusPercent: { type: integer }
+            next:
+              oneOf:
+                - type: "null"
+                - type: object
+                  required: [fromCents, bonusPercent, remainingCents]
+                  properties:
+                    fromCents: { type: integer }
+                    bonusPercent: { type: integer }
+                    remainingCents: { type: integer }
+    ResellerApplicationInput:
+      type: object
+      required: [name, resells]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120, description: Person or business name shown to CheapSeek. }
+        business: { type: [string, "null"], maxLength: 200 }
+        link: { type: [string, "null"], format: uri, maxLength: 500, description: Website or profile where they sell. }
+        resells: { type: string, minLength: 1, maxLength: 1000, description: What they plan to resell and to whom. }
+        expectedCustomers: { type: [string, "null"], maxLength: 100 }
+    Team:
+      type: object
+      required: [id, name, status, role, seats, membersUsed, openInvites, passActiveUntil, stopUseWithoutPass, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [active, suspended, closed] }
+        role: { type: string, enum: [owner, admin, member] }
+        seats: { type: integer, minimum: 0 }
+        membersUsed: { type: integer, minimum: 0 }
+        openInvites: { type: integer, minimum: 0 }
+        passActiveUntil: { type: [string, "null"], format: date-time }
+        stopUseWithoutPass: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    TeamInvite:
+      type: object
+      required: [id, email, role, createdAt, expiresAt, invitedBy]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin, member] }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        invitedBy:
+          type: object
+          required: [userId, name, email]
+          properties:
+            userId: { type: string }
+            name: { type: [string, "null"] }
+            email: { type: string, format: email }
+    MemberSpendCap:
+      type: object
+      required: [amountCents, period]
+      properties:
+        amountCents: { type: integer, minimum: 1 }
+        period: { type: string, enum: [day, month, total] }
+    TeamMember:
+      type: object
+      required: [userId, name, email, role, createdAt]
+      properties:
+        userId: { type: string }
+        name: { type: [string, "null"] }
+        email: { type: string, format: email }
+        role: { type: string, enum: [owner, admin, member] }
+        createdAt: { type: string, format: date-time }
+        spendCap:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/MemberSpendCap"
+        monthSpendMicroUsd: { type: integer, minimum: 0 }
+    TeamMemberAdmin:
+      allOf:
+        - $ref: "#/components/schemas/TeamMember"
+        - type: object
+          required: [spendCap, monthSpendMicroUsd]
