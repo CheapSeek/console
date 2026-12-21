@@ -1,5 +1,7 @@
 import type { components, paths } from "./api-schema";
 import type { GroupBy, UsageBreakdown } from "./breakdown";
+import { clearToSend, deletionLost, deletionStep, onHold, rememberLost } from "./deletion";
+import { deletionUnsure } from "./errors";
 import type { Demo, SampleWorld } from "./mock";
 import type { Scenario } from "./scenarios";
 
@@ -218,9 +220,15 @@ export class ConsoleClient {
       return sample(demo);
     }
 
+    const deletes = method === "DELETE" && path === "/console/me";
     const headers = new Headers();
+    let token: string | null = null;
+    // A deletion can start while the token is on its way: then wait, and get a new one.
+    do {
+      if (!deletes) await clearToSend();
+      if (path.startsWith("/console/")) token = await this.getToken();
+    } while (!deletes && onHold());
     if (path.startsWith("/console/")) {
-      const token = await this.getToken();
       if (!token)
         throw new ConsoleError(
           401,
@@ -263,13 +271,29 @@ export class ConsoleClient {
       signal,
     });
   }
-  /** Deletes the person's account for good. Slow: it also stops renewals at the payment provider. */
-  deleteMe(idempotencyKey: string) {
-    return this.run<{ deletedAt: string }>(
-      "/console/me",
-      (demo) => demo.deleteMe(),
-      { method: "DELETE", idempotencyKey, timeout: 60000 },
-    );
+  /**
+   * Deletes the person's account for good. Slow: it also stops renewals at the payment provider.
+   * Fails with "deletion_unconfirmed" when it may have gone through all the same.
+   */
+  async deleteMe(idempotencyKey: string) {
+    deletionStep("started");
+    try {
+      const deleted = await this.run<{ deletedAt: string }>(
+        "/console/me",
+        (demo) => demo.deleteMe(),
+        { method: "DELETE", idempotencyKey, timeout: 60000 },
+      );
+      rememberLost(false);
+      deletionStep("done");
+      return deleted;
+    } catch (error) {
+      const unsure = deletionUnsure(error instanceof ConsoleError ? error : undefined, deletionLost());
+      rememberLost(unsure);
+      deletionStep(unsure ? "unsure" : "refused");
+      if (unsure)
+        throw new ConsoleError(0, "deletion_unconfirmed", "We couldn’t confirm the deletion.");
+      throw error;
+    }
   }
   balance(signal?: AbortSignal) {
     return this.run<Schema["Balance"]>(

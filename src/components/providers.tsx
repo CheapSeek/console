@@ -14,11 +14,14 @@ import {
 	Suspense,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
+	useSyncExternalStore,
 	type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { ConsoleClient } from "@/cheapseek/api";
 import { apiOrigin, clerkKey, consolePath } from "@/cheapseek/config";
@@ -33,6 +36,7 @@ import {
 	rememberAccount,
 	rememberedAccount,
 } from "@/cheapseek/remembered";
+import { deletionState, watchDeletion } from "@/cheapseek/deletion";
 import { scenarios, type Scenario } from "@/cheapseek/scenarios";
 import { useConsoleHref } from "@/components/common";
 import { ConsoleShell } from "@/components/shell/console-shell";
@@ -126,11 +130,86 @@ export function ConsoleRoot({
 							<ConsoleShell>
 								<Fragment key={scope}>{children}</Fragment>
 							</ConsoleShell>
+							<DeletionScreen leave={leave} />
 						</TooltipProvider>
 					</QueryClientProvider>
 				</AccountContext.Provider>
 			</SessionContext.Provider>
 		</ApiContext.Provider>
+	);
+}
+
+/**
+ * Covers the console while the account is being deleted in another tab, or may be deleted already:
+ * nothing in it loads then. Signs out with the tab that deleted it. The page stays underneath, as it
+ * may show a new key's secret.
+ */
+function DeletionScreen({ leave }: { leave: () => void }) {
+	const state = useSyncExternalStore(watchDeletion, deletionState, () => "none" as const);
+	const latest = useRef(leave);
+	useEffect(() => {
+		latest.current = leave;
+	}, [leave]);
+	useEffect(() => {
+		if (state === "gone") latest.current();
+	}, [state]);
+	if (state === "none" || state === "here") return null;
+	// A new screen for each state, so a screen reader hears the change.
+	return createPortal(
+		state === "unsure" ? (
+			<Cover
+				key={state}
+				title="We couldn’t confirm the deletion"
+				text="No clear answer came back, so your account may already be deleted. If it is, a confirmation is on its way to your email. Reload to see if your account is still here."
+			>
+				<Button onClick={() => location.reload()}>Reload</Button>
+			</Cover>
+		) : state === "gone" ? (
+			<Cover key={state} title="Your account is deleted" text="Signing you out…" />
+		) : (
+			<Cover
+				key={state}
+				title="Your account is being deleted"
+				text="You asked for this in another tab. Go back to that tab to see how it ends."
+			/>
+		),
+		document.body,
+	);
+}
+
+/**
+ * A modal <dialog> sits above everything, our own open dialogs included, and makes all of it inert.
+ * It can't be dismissed.
+ */
+function Cover(props: { title: string; text: string; children?: ReactNode }) {
+	const ref = useRef<HTMLDialogElement>(null);
+	useLayoutEffect(() => {
+		const dialog = ref.current!;
+		dialog.showModal();
+		// Escape would close this, and the dialog underneath with it.
+		const keep = (event: KeyboardEvent) => {
+			if (event.key !== "Escape") return;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+		};
+		window.addEventListener("keydown", keep, true);
+		return () => {
+			window.removeEventListener("keydown", keep, true);
+			dialog.close();
+		};
+	}, []);
+	return (
+		<dialog
+			ref={ref}
+			aria-label={props.title}
+			// An open dialog underneath takes a press outside it as "close me", and switches off clicks.
+			onPointerDown={(event) => event.stopPropagation()}
+			onCancel={(event) => event.preventDefault()}
+			onClose={({ currentTarget }) => currentTarget.isConnected && currentTarget.showModal()}
+			className="bg-background text-foreground pointer-events-auto fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-auto border-0 p-0"
+		>
+			<Standalone {...props} />
+		</dialog>
 	);
 }
 

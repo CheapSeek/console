@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { ConsoleError } from "@/cheapseek/api";
 import { sitePath, supportEmail } from "@/cheapseek/config";
 import { meOptions, useAccount, useApi, useSession } from "@/cheapseek/context";
-import { paymentsClosed } from "@/cheapseek/errors";
+import { passNotCancelled } from "@/cheapseek/errors";
 import { holdInvite, rememberAccount } from "@/cheapseek/remembered";
 import { BusyButton, FormError, Notice } from "@/components/common";
 import { Field } from "@/components/field";
@@ -30,16 +30,10 @@ import { Input } from "@/lib/components/input";
 
 const phrase = "delete my account";
 
-/** Why nothing was deleted, or that we can't tell. */
+/** Why nothing was deleted. When we can't tell, DeletionScreen covers the console. */
 function Refused({ error }: { error: unknown }) {
 	const { teams } = useAccount();
-	if (!(error instanceof ConsoleError))
-		return (
-			<Notice tone="warning" title="We couldn’t confirm the deletion">
-				The connection broke off before an answer came. Reload this page: if you are signed
-				out, your account is deleted and a confirmation is in your email.
-			</Notice>
-		);
+	if (!(error instanceof ConsoleError)) return <FormError error={error} />;
 	if (error.code === "team_has_members") {
 		const owned = teams.filter((team) => team.role === "owner" && team.membersUsed > 1);
 		return (
@@ -63,11 +57,17 @@ function Refused({ error }: { error: unknown }) {
 			</Notice>
 		);
 	}
-	if (paymentsClosed.has(error.code))
+	if (passNotCancelled(error))
 		return (
 			<Notice tone="error" title="Nothing was deleted">
-				Your pass couldn’t be cancelled because the payment service isn’t answering. Your account
-				is unchanged. Try again later.
+				The payment service didn’t confirm that your pass is cancelled, so we stopped. Check your
+				pass in Billing and try again later.
+			</Notice>
+		);
+	if (error.code === "deletion_unavailable")
+		return (
+			<Notice tone="error" title="Nothing was deleted">
+				Accounts can’t be deleted right now. Try again later.
 			</Notice>
 		);
 	return <FormError error={error} />;
@@ -117,7 +117,7 @@ function DeleteDialog({ open, onClose }: { open: boolean; onClose: () => void })
 					<ul className="text-muted-foreground list-disc space-y-2 pl-5 text-sm">
 						<li>All your API keys stop working at once.</li>
 						<li>Your passes are cancelled.</li>
-						<li>Unused balance is not refunded.</li>
+						<li>Unused balance is not refunded, except where the law requires it.</li>
 						<li>Teams that only you use are closed, and you leave any others.</li>
 						<li>
 							Billing records are kept as our{" "}

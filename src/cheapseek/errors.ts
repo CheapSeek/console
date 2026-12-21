@@ -60,6 +60,27 @@ export const paymentsClosed = new Set([
   "subscription_provider_disabled",
 ]);
 
+type Problem = { status: number; code: string };
+
+/** "Delete my account" stopped because the payment provider didn't cancel a pass. Nothing is deleted then. */
+export const passNotCancelled = ({ status, code }: Problem) =>
+  paymentsClosed.has(code) ||
+  // Each provider has a code of its own for this; the gateway's is about keys.
+  (status === 502 && code.endsWith("_unavailable") && code !== "gateway_unavailable");
+
+/**
+ * Whether a failed "delete my account" may have gone through all the same. `lost`: an earlier try
+ * already ended without a clear answer, so only an answer that needs the account to exist counts as
+ * a refusal. A 401 or a 429 says nothing about it.
+ */
+export function deletionUnsure(problem: Problem | undefined, lost: boolean) {
+  if (!problem) return true;
+  const { status, code } = problem;
+  if (code === "team_has_members" || code === "deletion_unavailable" || passNotCancelled(problem))
+    return false;
+  return lost || (status >= 500 && (code === "request_failed" || code === "internal_error"));
+}
+
 /** The Console API's other refusals in plain words (Problem codes in contract/console-api.openapi.yaml). */
 export const teamErrors: Record<string, string> = {
   reseller_signup_closed:

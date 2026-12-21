@@ -1,7 +1,7 @@
 "use client";
 
 import { ClerkProvider, useAuth, useClerk } from "@clerk/react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { clerkKey, consolePath, sitePath } from "@/cheapseek/config";
 import { holdInvite } from "@/cheapseek/remembered";
@@ -13,6 +13,13 @@ import { Standalone } from "./shell/standalone";
 function SignedIn({ children }: { children: ReactNode }) {
 	const auth = useAuth();
 	const clerk = useClerk();
+	// Waited long enough to offer a reload. Sign-in can still finish on its own after that.
+	const [slow, setSlow] = useState(false);
+	useEffect(() => {
+		if (auth.isLoaded) return;
+		const timer = setTimeout(() => setSlow(true), 15000);
+		return () => clearTimeout(timer);
+	}, [auth.isLoaded]);
 	// An invite link opened while signed out: keep its token for after sign-in.
 	const [invite] = useState(() => {
 		const token = new URLSearchParams(location.search).get("token");
@@ -20,7 +27,17 @@ function SignedIn({ children }: { children: ReactNode }) {
 		holdInvite(token);
 		return token;
 	});
-	if (!auth.isLoaded) return <Standalone title="Opening your console" />;
+	if (!auth.isLoaded)
+		return slow || clerk.status === "error" ? (
+			<Standalone
+				title="Sign-in couldn’t load"
+				text="Check your connection, then reload the page. An ad blocker can also stop it."
+			>
+				<Button onClick={() => location.reload()}>Reload</Button>
+			</Standalone>
+		) : (
+			<Standalone title="Opening your console" />
+		);
 	if (!auth.isSignedIn && invite)
 		return (
 			<Standalone

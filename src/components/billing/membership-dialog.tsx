@@ -256,7 +256,7 @@ export default function MembershipDialog({
 				<p className="text-muted-foreground text-xs">
 					{yearly
 						? `Renews yearly. Cancel any time: we keep ${currency(pass.refund.deductCents)} for each month started and refund the rest, minus the payment fee. Not used it yet? Cancel within ${pass.refund.fullRefundDays} days for a full refund.`
-						: "Renews monthly. Cancel any time and the pass stays active to the end of the paid month. Monthly payments aren’t refunded."}
+						: "Renews monthly. Cancel any time and the pass stays active to the end of the paid month. Monthly payments aren’t refunded, except where the law requires it."}
 				</p>
 				<PaymentsNotice />
 				{error !== null && <FormError error={error} />}

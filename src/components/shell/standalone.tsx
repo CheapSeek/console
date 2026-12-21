@@ -19,7 +19,7 @@ export function Standalone({
 				<h1 className="font-display text-3xl font-semibold tracking-tight">
 					{title}
 				</h1>
-				{text && <p className="text-muted-foreground text-sm">{text}</p>}
+				{text && <p className="text-muted-foreground mx-auto max-w-lg text-sm text-pretty">{text}</p>}
 			</div>
 			{children}
 		</main>
