@@ -24,7 +24,7 @@ export const pass = {
 	monthly: superPass.prices.find((price) => price.interval === "month")!,
 	annual: superPass.prices.find((price) => price.interval === "year")!,
 	/** The yearly refund rule: the monthly price is kept for each month
-	 *  started and the rest refunded minus the payment fee; unused within fullRefundDays, all of it. */
+	 *  started, and the payment costs where the law allows; the rest is refunded. Unused within fullRefundDays, all of it. */
 	refund: {
 		fullRefundDays: superPass.annualRefund.fullRefundDays,
 		deductCents: superPass.prices.find(

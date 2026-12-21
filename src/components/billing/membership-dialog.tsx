@@ -18,7 +18,8 @@ import {
 	useOnSale,
 	useSession,
 } from "@/cheapseek/context";
-import { charged, currency, tokenRate, wholeCurrency } from "@/cheapseek/format";
+import { supportEmail } from "@/cheapseek/config";
+import { charged, tokenRate, wholeCurrency } from "@/cheapseek/format";
 import {
 	leadModel,
 	pass,
@@ -254,9 +255,26 @@ export default function MembershipDialog({
 						</div>
 					))}
 				<p className="text-muted-foreground text-xs">
-					{yearly
-						? `Renews yearly. Cancel any time: we keep ${currency(pass.refund.deductCents)} for each month started and refund the rest, minus the payment fee. Not used it yet? Cancel within ${pass.refund.fullRefundDays} days for a full refund.`
-						: "Renews monthly. Cancel any time and the pass stays active to the end of the paid month. Monthly payments aren’t refunded, except where the law requires it."}
+					{yearly ? (
+						<>
+							Renews yearly. To cancel for a refund, write to{" "}
+							{supportEmail ? (
+								<a
+									className="text-foreground underline underline-offset-4"
+									href={`mailto:${supportEmail}`}
+								>
+									{supportEmail}
+								</a>
+							) : (
+								"support"
+							)}
+							: the pass ends, we keep {wholeCurrency(pass.refund.deductCents)} for each month started
+							and, where the law allows, the payment costs, and refund the rest. Not used it yet? Cancel
+							within {pass.refund.fullRefundDays} days for a full refund.
+						</>
+					) : (
+						"Renews monthly. Cancel any time and the pass stays active to the end of the paid month. Monthly payments aren’t refunded, except where the law requires it."
+					)}
 				</p>
 				<PaymentsNotice />
 				{error !== null && <FormError error={error} />}
