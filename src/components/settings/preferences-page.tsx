@@ -32,6 +32,8 @@ import {
 import { Input } from "@/lib/components/input";
 import { toast } from "@/lib/components/use-toast";
 
+import { DeleteAccount } from "./delete-account";
+
 const needed = {
 	line1: "Enter the street address.",
 	city: "Enter the city.",
@@ -213,6 +215,7 @@ export function PreferencesPage() {
 					)}
 				</CardContent>
 			</Card>
+			<DeleteAccount />
 			{/* The licence notice the AGPL asks for. It names the original work, which is
 			    attribution, not branding. */}
 			<Card>

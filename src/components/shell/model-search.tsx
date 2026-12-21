@@ -99,7 +99,9 @@ export function ModelSearch() {
 													{model.displayName}
 												</span>
 												<span className="text-muted-foreground text-xs tabular-nums">
-													{model.prices[priceClass] ? `${tokenRate(model.prices[priceClass].inputNanoUsdPerToken)} in` : ""}
+													{model.status === "coming_soon"
+														? "Opening soon"
+														: model.prices[priceClass] ? `${tokenRate(model.prices[priceClass].inputNanoUsdPerToken)} in` : ""}
 												</span>
 											</CommandItem>
 										))}

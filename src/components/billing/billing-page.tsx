@@ -10,7 +10,7 @@ import { Clock, CreditCard, Plus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import type { Schema } from "@/cheapseek/api";
+import type { Me, Schema } from "@/cheapseek/api";
 import { openCheckout } from "@/cheapseek/checkout";
 import {
 	alertsOptions,
@@ -63,15 +63,16 @@ import { PassCard } from "@/components/team/team-page";
 
 import { CheckoutStatus } from "./checkout-status";
 import { FreeAllowance } from "./free-allowance";
+import { BuyButton, PaymentsNotice, useRefusal } from "./payments";
 import { SampleCheckout } from "./sample-checkout";
 
 function Health({ balance }: { balance: Schema["Balance"] }) {
 	const open = useOpen();
 	const { manages } = useAccount();
 	const topUp = manages ? (
-		<Button size="sm" onClick={() => open({ kind: "top-up" })}>
+		<BuyButton product="topUp" size="sm" onClick={() => open({ kind: "top-up" })}>
 			Top up now
-		</Button>
+		</BuyButton>
 	) : undefined;
 	if (balance.grace.used)
 		return (
@@ -135,10 +136,10 @@ function BalanceCard() {
 				</CardDescription>
 				{manages && (
 					<CardAction>
-						<Button onClick={() => open({ kind: "top-up" })}>
+						<BuyButton product="topUp" onClick={() => open({ kind: "top-up" })}>
 							<Plus />
 							Top up
-						</Button>
+						</BuyButton>
 					</CardAction>
 				)}
 			</CardHeader>
@@ -208,12 +209,13 @@ function BalanceCard() {
 	);
 }
 
-function MembershipCard({ me }: { me: Schema["Me"] }) {
+function MembershipCard({ me }: { me: Me }) {
 	const api = useApi();
 	const open = useOpen();
 	const { scenario } = useSession();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<unknown>(null);
+	const waiting = useRefusal(error);
 	const { membership } = me;
 	const state = passState(membership);
 	const subscribed =
@@ -307,7 +309,7 @@ function MembershipCard({ me }: { me: Schema["Me"] }) {
 						<BusyButton
 							variant="outline"
 							busy={busy}
-							disabled={readonly}
+							disabled={readonly || waiting}
 							onClick={() => void manage()}
 						>
 							Manage
@@ -449,7 +451,10 @@ export function BillingPage() {
 		const member =
 			membership?.source === "subscription" &&
 			passState(membership) !== "Expired";
-		if (topUp) open({ kind: "top-up" });
+		// While payments are closed the page says so; a top-up has nothing more to show.
+		if (topUp) {
+			if (me.data.checkout?.topUp) open({ kind: "top-up" });
+		}
 		else if (member) toast({ title: `You already have ${pass.name}` });
 		else open({ kind: "membership", priceId: asked! });
 		router.replace(toHref(pathname), { scroll: false });
@@ -457,7 +462,7 @@ export function BillingPage() {
 
 	const kind = params.get("sampleCheckout");
 	const id = params.get("sampleId");
-	if (scenario && kind && id)
+	if (!process.env.NEXT_PUBLIC_CLERK_KEY && scenario && kind && id)
 		return me.data ? (
 			<SampleCheckout kind={kind} id={id} accountId={team?.id ?? me.data.account.id} />
 		) : null;
@@ -478,6 +483,7 @@ export function BillingPage() {
 					</Button>
 				)}
 			</PageHeader>
+			<PaymentsNotice />
 			{me.data && (
 				<CheckoutStatus accountId={team?.id ?? me.data.account.id} rows={rows} />
 			)}

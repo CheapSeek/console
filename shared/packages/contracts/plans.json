@@ -25,6 +25,11 @@
 					"inputNanoUsdPerToken": 80,
 					"cachedInputNanoUsdPerToken": 6,
 					"outputNanoUsdPerToken": 240
+				},
+				"reseller": {
+					"inputNanoUsdPerToken": 80,
+					"cachedInputNanoUsdPerToken": 6,
+					"outputNanoUsdPerToken": 240
 				}
 			},
 			"section": "standard",
@@ -52,6 +57,11 @@
 					"inputNanoUsdPerToken": 20,
 					"cachedInputNanoUsdPerToken": 5,
 					"outputNanoUsdPerToken": 160
+				},
+				"reseller": {
+					"inputNanoUsdPerToken": 28,
+					"cachedInputNanoUsdPerToken": 4,
+					"outputNanoUsdPerToken": 180
 				}
 			},
 			"section": "standard",
@@ -81,6 +91,11 @@
 					"inputNanoUsdPerToken": 700,
 					"cachedInputNanoUsdPerToken": 300,
 					"outputNanoUsdPerToken": 5000
+				},
+				"reseller": {
+					"inputNanoUsdPerToken": 500,
+					"cachedInputNanoUsdPerToken": 300,
+					"outputNanoUsdPerToken": 5000
 				}
 			}
 		},
@@ -108,6 +123,11 @@
 					"inputNanoUsdPerToken": 40,
 					"cachedInputNanoUsdPerToken": 4,
 					"outputNanoUsdPerToken": 160
+				},
+				"reseller": {
+					"inputNanoUsdPerToken": 40,
+					"cachedInputNanoUsdPerToken": 4,
+					"outputNanoUsdPerToken": 160
 				}
 			}
 		},
@@ -131,6 +151,11 @@
 					"outputNanoUsdPerToken": 4500
 				},
 				"member": {
+					"inputNanoUsdPerToken": 1600,
+					"cachedInputNanoUsdPerToken": 40,
+					"outputNanoUsdPerToken": 3000
+				},
+				"reseller": {
 					"inputNanoUsdPerToken": 1600,
 					"cachedInputNanoUsdPerToken": 40,
 					"outputNanoUsdPerToken": 3000
@@ -161,6 +186,11 @@
 					"inputNanoUsdPerToken": 140,
 					"cachedInputNanoUsdPerToken": 6,
 					"outputNanoUsdPerToken": 560
+				},
+				"reseller": {
+					"inputNanoUsdPerToken": 140,
+					"cachedInputNanoUsdPerToken": 6,
+					"outputNanoUsdPerToken": 560
 				}
 			}
 		},
@@ -184,6 +214,11 @@
 					"outputNanoUsdPerToken": 840
 				},
 				"member": {
+					"inputNanoUsdPerToken": 280,
+					"cachedInputNanoUsdPerToken": 6,
+					"outputNanoUsdPerToken": 560
+				},
+				"reseller": {
 					"inputNanoUsdPerToken": 280,
 					"cachedInputNanoUsdPerToken": 6,
 					"outputNanoUsdPerToken": 560
@@ -215,6 +250,11 @@
 					"inputNanoUsdPerToken": 150,
 					"cachedInputNanoUsdPerToken": 30,
 					"outputNanoUsdPerToken": 500
+				},
+				"reseller": {
+					"inputNanoUsdPerToken": 150,
+					"cachedInputNanoUsdPerToken": 30,
+					"outputNanoUsdPerToken": 500
 				}
 			}
 		},
@@ -239,6 +279,11 @@
 					"outputNanoUsdPerToken": 1080
 				},
 				"member": {
+					"inputNanoUsdPerToken": 120,
+					"cachedInputNanoUsdPerToken": 6,
+					"outputNanoUsdPerToken": 720
+				},
+				"reseller": {
 					"inputNanoUsdPerToken": 120,
 					"cachedInputNanoUsdPerToken": 6,
 					"outputNanoUsdPerToken": 720
@@ -270,6 +315,11 @@
 					"inputNanoUsdPerToken": 1600,
 					"cachedInputNanoUsdPerToken": 100,
 					"outputNanoUsdPerToken": 6200
+				},
+				"reseller": {
+					"inputNanoUsdPerToken": 1600,
+					"cachedInputNanoUsdPerToken": 100,
+					"outputNanoUsdPerToken": 6200
 				}
 			}
 		},
@@ -295,6 +345,11 @@
 					"outputNanoUsdPerToken": 2280
 				},
 				"member": {
+					"inputNanoUsdPerToken": 480,
+					"cachedInputNanoUsdPerToken": 90,
+					"outputNanoUsdPerToken": 1520
+				},
+				"reseller": {
 					"inputNanoUsdPerToken": 480,
 					"cachedInputNanoUsdPerToken": 90,
 					"outputNanoUsdPerToken": 1520
@@ -325,6 +380,11 @@
 					"inputNanoUsdPerToken": 240,
 					"cachedInputNanoUsdPerToken": 50,
 					"outputNanoUsdPerToken": 1000
+				},
+				"reseller": {
+					"inputNanoUsdPerToken": 240,
+					"cachedInputNanoUsdPerToken": 50,
+					"outputNanoUsdPerToken": 1000
 				}
 			}
 		},
@@ -352,6 +412,11 @@
 					"inputNanoUsdPerToken": 100,
 					"cachedInputNanoUsdPerToken": 15,
 					"outputNanoUsdPerToken": 320
+				},
+				"reseller": {
+					"inputNanoUsdPerToken": 100,
+					"cachedInputNanoUsdPerToken": 15,
+					"outputNanoUsdPerToken": 320
 				}
 			}
 		},
@@ -375,6 +440,11 @@
 					"outputNanoUsdPerToken": 6000
 				},
 				"member": {
+					"inputNanoUsdPerToken": 2000,
+					"cachedInputNanoUsdPerToken": 300,
+					"outputNanoUsdPerToken": 4000
+				},
+				"reseller": {
 					"inputNanoUsdPerToken": 2000,
 					"cachedInputNanoUsdPerToken": 300,
 					"outputNanoUsdPerToken": 4000
@@ -405,6 +475,11 @@
 					"inputNanoUsdPerToken": 240,
 					"cachedInputNanoUsdPerToken": 38,
 					"outputNanoUsdPerToken": 900
+				},
+				"reseller": {
+					"inputNanoUsdPerToken": 220,
+					"cachedInputNanoUsdPerToken": 38,
+					"outputNanoUsdPerToken": 760
 				}
 			}
 		},
@@ -429,6 +504,11 @@
 					"outputNanoUsdPerToken": 1350
 				},
 				"member": {
+					"inputNanoUsdPerToken": 240,
+					"cachedInputNanoUsdPerToken": 50,
+					"outputNanoUsdPerToken": 900
+				},
+				"reseller": {
 					"inputNanoUsdPerToken": 240,
 					"cachedInputNanoUsdPerToken": 50,
 					"outputNanoUsdPerToken": 900
@@ -459,6 +539,11 @@
 					"inputNanoUsdPerToken": 3000,
 					"cachedInputNanoUsdPerToken": 300,
 					"outputNanoUsdPerToken": 6000
+				},
+				"reseller": {
+					"inputNanoUsdPerToken": 2800,
+					"cachedInputNanoUsdPerToken": 280,
+					"outputNanoUsdPerToken": 5600
 				}
 			}
 		}
@@ -478,6 +563,9 @@
 		},
 		"member": {
 			"displayName": "SuperPass member"
+		},
+		"reseller": {
+			"displayName": "Reseller"
 		}
 	},
 	"superPass": {
@@ -540,30 +628,79 @@
 		"displayName": "TeamPass",
 		"interval": "month",
 		"intervalCount": 1,
-		"minSeats": 5,
-		"presets": [
+		"minSeats": 1,
+		"maxSeats": 20,
+		"seatBands": [
 			{
-				"seats": 5,
-				"amountCents": 3000
+				"fromSeats": 1,
+				"toSeats": 5,
+				"discountPercent": 0,
+				"seatCents": 700
 			},
 			{
-				"seats": 10,
-				"amountCents": 5900
+				"fromSeats": 6,
+				"toSeats": 10,
+				"discountPercent": 5,
+				"seatCents": 665
 			},
 			{
-				"seats": 25,
-				"amountCents": 12900
+				"fromSeats": 11,
+				"toSeats": 15,
+				"discountPercent": 10,
+				"seatCents": 630
+			},
+			{
+				"fromSeats": 16,
+				"toSeats": 20,
+				"discountPercent": 15,
+				"seatCents": 595
 			}
 		],
-		"selfServeMaxCents": 100000,
 		"discountBasisPriceId": "superpass-monthly",
-		"includedUsageMicroUsd": 0,
+		"freeCredits": "per_member",
 		"seatChanges": {
 			"add": "prorate_now",
 			"remove": "next_renewal"
 		},
 		"cancellation": "end_of_paid_month_no_refund",
+		"onEnd": {
+			"keys": "payg_from_balance",
+			"adminCanStopUse": true,
+			"stopUseDefault": false
+		},
 		"memberSpendCaps": true
+	},
+	"reseller": {
+		"signupFeeCents": 2500,
+		"signupFeeRefundable": false,
+		"feeCredit": {
+			"afterTopUpsCents": 50000,
+			"creditCents": 2500
+		},
+		"topUpBonus": {
+			"windowDays": 30,
+			"tiers": [
+				{
+					"fromCents": 100000,
+					"bonusPercent": 5
+				},
+				{
+					"fromCents": 500000,
+					"bonusPercent": 10
+				},
+				{
+					"fromCents": 1000000,
+					"bonusPercent": 15
+				}
+			]
+		},
+		"concurrency": "member",
+		"freeCredits": false,
+		"passes": "not_allowed",
+		"accountKinds": [
+			"personal"
+		],
+		"marketplaceListing": "written_agreement"
 	},
 	"topUp": {
 		"minCents": 500,

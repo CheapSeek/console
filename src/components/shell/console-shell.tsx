@@ -16,7 +16,8 @@ import { Brand, ConsoleSidebar } from "./sidebar";
 /** Only with sample data: switches between the example accounts. */
 function SampleSwitch() {
 	const { scenario } = useSession();
-	if (!scenario) return null;
+	// The key is inlined at build time, so a build with sign-in has no switch in it at all.
+	if (process.env.NEXT_PUBLIC_CLERK_KEY || !scenario) return null;
 	return (
 		<label className="hidden items-center gap-2 text-sm md:flex" title="Sample data">
 			<span className="text-muted-foreground">Show</span>

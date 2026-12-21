@@ -13,6 +13,7 @@ import {
 	meOptions,
 	useApi,
 	useAccount,
+	useOnSale,
 	useSession,
 } from "@/cheapseek/context";
 import {
@@ -36,10 +37,10 @@ import {
 import { Label } from "@/lib/components/label";
 import { cn } from "@/lib/utils";
 
-const initial =
-	topUp.presetsCents.find((amount) => amount >= topUp.feeFreeFromCents) ??
-	topUp.minCents;
-const range = `From ${wholeCurrency(topUp.minCents)} to ${wholeCurrency(topUp.maxCents)}`;
+import { PaymentsNotice, useRefusal } from "./payments";
+
+const initial = topUp.presetsCents[1] ?? topUp.minCents;
+const range = `Whole dollars, from ${wholeCurrency(topUp.minCents)} to ${wholeCurrency(topUp.maxCents)}`;
 
 /** Picks an amount, shows the API's quote for it, then opens the payment page. */
 export default function TopUpDialog({
@@ -60,6 +61,8 @@ export default function TopUpDialog({
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<unknown>(null);
 	const attempts = useRef(new Map<string | number, string>());
+	const waiting = useRefusal(error);
+	const onSale = useOnSale("topUp");
 	const submitting = useRef(false);
 	const field = useRef<HTMLInputElement>(null);
 
@@ -67,7 +70,8 @@ export default function TopUpDialog({
 	const valid =
 		Number.isSafeInteger(cents) &&
 		cents >= topUp.minCents &&
-		cents <= topUp.maxCents;
+		cents <= topUp.maxCents &&
+		cents % topUp.stepCents === 0;
 	useEffect(() => {
 		if (!valid) return;
 		const delay = setTimeout(() => setQuoteAmount(cents), 250);
@@ -159,15 +163,16 @@ export default function TopUpDialog({
 							<input
 								ref={field}
 								id={id}
-								inputMode="decimal"
+								inputMode="numeric"
 								autoComplete="off"
-								maxLength={7}
+								maxLength={8}
 								value={amount}
 								disabled={pending}
 								aria-invalid={!valid}
 								aria-describedby={`${id}-hint`}
 								onFocus={(event) => event.target.select()}
 								onChange={(event) => {
+									// Keeps the point, so "12.5" is refused and never read as 125.
 									setAmount(event.target.value.replace(/[^\d.]/g, ""));
 									setError(null);
 								}}
@@ -233,7 +238,7 @@ export default function TopUpDialog({
 									],
 									[
 										<strong key="total" className="text-foreground font-medium">
-											Total
+											Total before tax
 										</strong>,
 										<strong key="value" className="font-medium">
 											{shown ? charged(shown.totalCents, shown.currency) : "—"}
@@ -244,9 +249,10 @@ export default function TopUpDialog({
 						</div>
 					)}
 					<p className="text-muted-foreground text-xs">
-						No payment fee from {wholeCurrency(topUp.feeFreeFromCents)}. The final
-						amount, with any taxes or conversion, is shown at checkout.
+						The payment fee is added to what you pay, and your balance gets the full
+						credit. Any tax or currency conversion is added at checkout.
 					</p>
+					<PaymentsNotice />
 					{error !== null && <FormError error={error} />}
 					<DialogFooter>
 						<Button
@@ -261,7 +267,10 @@ export default function TopUpDialog({
 							type="submit"
 							busy={pending}
 							disabled={
-								me.data?.account.status !== "active" || (valid && !shown)
+								me.data?.account.status !== "active" ||
+								!onSale ||
+								waiting ||
+								(valid && !shown)
 							}
 						>
 							{pending ? "Opening checkout…" : "Continue to checkout"}

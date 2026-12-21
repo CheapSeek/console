@@ -13,10 +13,12 @@ import {
 	limitsOptions,
 	meOptions,
 	modelsOptions,
+	productQuoteOptions,
 	useApi,
+	useOnSale,
 	useSession,
 } from "@/cheapseek/context";
-import { currency, tokenRate, wholeCurrency } from "@/cheapseek/format";
+import { charged, currency, tokenRate, wholeCurrency } from "@/cheapseek/format";
 import {
 	leadModel,
 	pass,
@@ -24,7 +26,7 @@ import {
 	sectionName,
 	yearlySavingCents,
 } from "@/cheapseek/plans";
-import { BusyButton, FormError, Segmented } from "@/components/common";
+import { BusyButton, Facts, FormError, Segmented } from "@/components/common";
 import { Field } from "@/components/field";
 import { Badge } from "@/lib/components/badge";
 import { Button } from "@/lib/components/button";
@@ -54,6 +56,8 @@ import {
 	TableRow,
 } from "@/lib/components/table";
 
+import { PaymentsNotice, useRefusal } from "./payments";
+
 const rates = [
 	["Input", "inputNanoUsdPerToken"],
 	["Cached input", "cachedInputNanoUsdPerToken"],
@@ -81,15 +85,21 @@ export default function MembershipDialog({
 	const [modelId, setModelId] = useState(leadModel.id);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<unknown>(null);
+	const waiting = useRefusal(error);
+	const onSale = useOnSale("superPass");
+	const quote = useQuery({
+		...productQuoteOptions(api, priceId),
+		enabled: onSale === true,
+	});
 	const inFlight = useRef(false);
 	const attempts = useRef(new Map<string | number, string>());
 	const yearly = priceId === pass.annual.id;
-	const list = models.data?.data ?? [];
+	const list = (models.data?.data ?? []).filter((item) => item.status === "available");
 	const model = list.find((item) => item.id === modelId) ?? list[0];
 	const tier = limits.data?.tiers.find((row) => row.current);
 
 	async function buy() {
-		if (inFlight.current || !me.data) return;
+		if (inFlight.current || !me.data || !quote.data) return;
 		inFlight.current = true;
 		setBusy(true);
 		setError(null);
@@ -217,11 +227,38 @@ export default function MembershipDialog({
 						</Table>
 					</div>
 				)}
+				{onSale &&
+					(quote.isError ? (
+						<FormError error={quote.error} />
+					) : (
+						<div
+							aria-live="polite"
+							aria-busy={!quote.data}
+							className="bg-muted/40 space-y-3 rounded-lg border p-4"
+						>
+							<Facts
+								rows={(
+									[
+										[yearly ? "Yearly pass" : "Monthly pass", "amountCents"],
+										["Payment fee", "feeCents"],
+										["Total before tax", "totalCents"],
+									] as const
+								).map(([label, field]) => [
+									label,
+									quote.data ? charged(quote.data[field], quote.data.currency) : "—",
+								])}
+							/>
+							<p className="text-muted-foreground text-xs">
+								The same on every renewal. Any tax is added at checkout.
+							</p>
+						</div>
+					))}
 				<p className="text-muted-foreground text-xs">
 					{yearly
 						? `Renews yearly. Cancel any time: we keep ${currency(pass.refund.deductCents)} for each month started and refund the rest, minus the payment fee. Not used it yet? Cancel within ${pass.refund.fullRefundDays} days for a full refund.`
 						: "Renews monthly. Cancel any time and the pass stays active to the end of the paid month. Monthly payments aren’t refunded."}
 				</p>
+				<PaymentsNotice />
 				{error !== null && <FormError error={error} />}
 				<DialogFooter>
 					<Button variant="outline" disabled={busy} onClick={onClose}>
@@ -229,7 +266,12 @@ export default function MembershipDialog({
 					</Button>
 					<BusyButton
 						busy={busy}
-						disabled={me.data?.account.status !== "active"}
+						disabled={
+							me.data?.account.status !== "active" ||
+							!onSale ||
+							waiting ||
+							!quote.data
+						}
 						onClick={() => void buy()}
 					>
 						{busy ? "Opening checkout…" : "Continue to checkout"}

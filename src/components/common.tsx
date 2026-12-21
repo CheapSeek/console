@@ -22,7 +22,7 @@ import {
 import { ConsoleError } from "@/cheapseek/api";
 import { sitePath } from "@/cheapseek/config";
 import { useSession } from "@/cheapseek/context";
-import { teamErrors } from "@/cheapseek/errors";
+import { paymentsClosed, teamErrors } from "@/cheapseek/errors";
 import { dateTime } from "@/cheapseek/format";
 import { logoFor } from "@/cheapseek/model-logos";
 import { Button } from "@/lib/components/button";
@@ -224,12 +224,23 @@ function describe(error: unknown) {
 		problem?.message ??
 		"Couldn’t reach the console service. Check your connection and try again.";
 	if (problem?.status === 429)
-		message = "The request limit was reached. Try again shortly.";
+		message = wait
+			? "That’s a lot of tries in a short time."
+			: "That’s a lot of tries in a short time. Try again shortly.";
+	if (problem && paymentsClosed.has(problem.code))
+		message = "Payments aren’t available right now. Nothing was charged. Try again later.";
 	if (problem && teamErrors[problem.code]) message = teamErrors[problem.code]!;
 	if (problem?.code === "account_suspended")
 		message = "This account is read-only. Contact support for help.";
-	if (wait && /^\d+$/.test(wait)) message += ` Try again in ${wait} seconds.`;
-	else if (wait && Number.isFinite(Date.parse(wait)))
+	// Only a limit's wait is worth showing: an outage names one second just to be polite.
+	if (problem?.status !== 429 || !wait) return { problem, message };
+	if (/^\d+$/.test(wait)) {
+		const minutes = Math.ceil(Number(wait) / 60);
+		message +=
+			Number(wait) < 60
+				? ` Try again in ${wait} ${wait === "1" ? "second" : "seconds"}.`
+				: ` Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
+	} else if (Number.isFinite(Date.parse(wait)))
 		message += ` Try again after ${dateTime(wait)} UTC.`;
 	return { problem, message };
 }

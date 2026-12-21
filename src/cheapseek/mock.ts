@@ -1,10 +1,11 @@
 import plans from "./generated/plans.json";
 import { consolePath } from "./config";
-import { resellerTerms } from "./plans";
+import { pass, resellerTerms } from "./plans";
 import {
   ConsoleError,
   type ActivityFilters,
   type InviteRole,
+  type Me,
   type MemberChange,
   type Team,
   type TeamChange,
@@ -16,6 +17,7 @@ import {
   type Model,
   type Page,
   type PriceId,
+  type ProductQuote,
   type Reseller,
   type Range,
   type Schema,
@@ -33,6 +35,8 @@ const ranges = {
   "30d": [30 * day, day, "day"],
   "90d": [90 * day, day, "day"],
 } as const;
+/** A made-up payment fee, so the sample checkout shows the line. Real ones come from the API. */
+const sampleFee = (cents: number) => Math.round(cents * 0.05) + 40;
 const iso = (time: number) => new Date(time).toISOString();
 const models: Model[] = plans.models.map((model) => ({
   id: model.id,
@@ -380,7 +384,7 @@ export function createDemo(scenario: Scenario, teamId?: string) {
         );
       }
     },
-    me(): Schema["Me"] {
+    me(): Me {
       return {
         user: {
           id: "demo",
@@ -399,6 +403,12 @@ export function createDemo(scenario: Scenario, teamId?: string) {
           hasKey: state.keys.some((key) => !key.revokedAt),
           hasRequest: activity.length > 0,
           hasTopUp: paid() > 0,
+        },
+        checkout: {
+          topUp: scenario !== "payments-soon",
+          superPass: scenario !== "payments-soon",
+          teamPass: scenario !== "payments-soon",
+          reseller: scenario !== "payments-soon",
         },
       };
     },
@@ -604,12 +614,28 @@ export function createDemo(scenario: Scenario, teamId?: string) {
     quote(amountCents: number) {
       return {
         amountCents,
-        feeCents: 0,
-        totalCents: amountCents,
+        feeCents: sampleFee(amountCents),
+        totalCents: amountCents + sampleFee(amountCents),
         currency: plans.currency,
         paymentRail: "international" as const,
       };
     },
+    productQuote(product: ProductQuote["product"]): ProductQuote {
+      const amountCents =
+        product === "reseller-fee"
+          ? (resellerTerms?.signupFeeCents ?? 0)
+          : [pass.monthly, pass.annual].find((price) => price.id === product)!
+              .amountCents;
+      const feeCents = sampleFee(amountCents);
+      return {
+        product,
+        amountCents,
+        feeCents,
+        totalCents: amountCents + feeCents,
+        currency: plans.currency,
+      };
+    },
+    deleteMe: () => ({ deletedAt: iso(Date.now()) }),
     topUps: (cursor?: string) => page(state.topUps, 25, cursor),
     topUp: (id: string) => find(state.topUps, id),
     startTopUp(amountCents: number, attempt: string) {
@@ -619,7 +645,7 @@ export function createDemo(scenario: Scenario, teamId?: string) {
           id,
           createdAt: iso(Date.now()),
           amountCents,
-          feeCents: 0,
+          feeCents: sampleFee(amountCents),
           paymentRail: "international",
           status: "pending",
         });
@@ -649,7 +675,7 @@ export function createDemo(scenario: Scenario, teamId?: string) {
                 ...(paid
                   ? {
                       paidAt: iso(Date.now()),
-                      chargedMinor: row.amountCents,
+                      chargedMinor: row.amountCents + (row.feeCents ?? 0),
                       currency: plans.currency,
                     }
                   : {}),

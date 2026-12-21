@@ -3,7 +3,7 @@
 import { ClerkProvider, useAuth, useClerk } from "@clerk/react";
 import { useState, type ReactNode } from "react";
 
-import { clerkKey, sitePath } from "@/cheapseek/config";
+import { clerkKey, consolePath, sitePath } from "@/cheapseek/config";
 import { holdInvite } from "@/cheapseek/remembered";
 import { Button } from "@/lib/components/button";
 
@@ -53,7 +53,17 @@ function SignedIn({ children }: { children: ReactNode }) {
 			key={auth.userId}
 			token={auth.getToken}
 			signOut={() => void clerk.signOut({ redirectUrl: sitePath() })}
-			manage={() => clerk.openUserProfile()}
+			leave={() => {
+				// The sign-in is gone with the account, so ending the session may fail: leave either way.
+				const goodbye = () => location.replace(consolePath("/goodbye/"));
+				clerk.signOut(goodbye).then(goodbye, goodbye);
+			}}
+			manage={() =>
+				clerk.openUserProfile({
+					// Its own delete button would skip ours, which stops the keys and cancels the passes.
+					appearance: { elements: { profileSection__danger: { display: "none" } } },
+				})
+			}
 		>
 			{children}
 		</ConsoleRoot>

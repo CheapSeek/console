@@ -24,7 +24,7 @@ The build is a folder of plain files (`out/`) and needs no server of its own.
 |---|---|
 | `SITE_ORIGIN` | The website that the docs, agents and pricing links open |
 | `API_ORIGIN` | The API. Defaults to `apiOrigin` in `apps/web/site.config.json` |
-| `CONSOLE_BASE_PATH` | The folder it is served from, such as `/app` |
+| `CONSOLE_BASE_PATH` | The folder it is served from, such as `/console` |
 | `PUBLIC_CLERK_PUBLISHABLE_KEY` | Turns on real sign-in. Without it the console shows sample data |
 | `CONSOLE_SOURCE_URL` | Where the "Source code" link points. Defaults to this repository |
 
@@ -38,11 +38,13 @@ Inside CheapSeek's repository they are two folders up; in the public copy they a
 - Analytics needs totals per model and per key, which the console API does not have yet. It runs on
   sample data, and the sidebar hides it for a real account (`sampleOnly` in
   `src/components/shell/navigation.ts`). The shape it needs is in `src/cheapseek/breakdown.ts`.
-- The Reseller page reads `GET /console/reseller`, which is being added to the API. Until then it shows
-  what reselling is.
+- Buying opens by itself: `GET /console/me` carries `checkout` (`topUp`, `superPass`, `teamPass`,
+  `reseller`), and anything missing or false shows as opening soon. Buying TeamPass seats is not built
+  yet, so `teamPass` must stay false until it is.
+- A model is shown as usable when `GET /public/models` gives it the status `available`.
 
 ## Releasing (CheapSeek)
 
-- `node scripts/console.mjs source <file.tar.gz>` packs the complete source served at `/app/source/`.
+- `node scripts/console.mjs source <file.tar.gz>` packs the complete source served at `/console/source/`.
 - `node scripts/console.mjs public <folder> [tag]` updates the local copy of the public repository with
   one commit by a neutral author and a tag. Push it on every deploy.

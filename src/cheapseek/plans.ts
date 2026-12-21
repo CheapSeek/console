@@ -11,7 +11,11 @@ export const sectionName = {
 };
 export const modelName = (id: string) =>
 	raw.models.find((model) => model.id === id)?.displayName ?? id;
-export const topUp = raw.topUp;
+export const topUp = {
+	...raw.topUp,
+	/** Top-ups are whole dollars, also before plans.json names the step. */
+	stepCents: (raw.topUp as { stepCents?: number }).stepCents ?? 100,
+};
 export const priceClasses = raw.priceClasses;
 
 const { superPass } = raw;

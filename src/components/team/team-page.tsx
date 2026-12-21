@@ -14,6 +14,7 @@ import {
 	membersOptions,
 	useAccount,
 	useApi,
+	useOnSale,
 } from "@/cheapseek/context";
 import { supportEmail } from "@/cheapseek/config";
 import { currency, date, dollars, toCents } from "@/cheapseek/format";
@@ -124,6 +125,23 @@ const who = (member: Pick<TeamMember, "name" | "email">) => member.name || membe
 /* Personal account: your teams, and a new one                                                    */
 /* ----------------------------------------------------------------------------------------------- */
 
+/** Teams come with TeamPass, so there is nothing to create until that is on sale. */
+function TeamPassSoon() {
+	return (
+		<Card id="create">
+			<CardHeader>
+				<CardTitle>TeamPass Opens Soon</CardTitle>
+				<CardDescription>
+					One balance, keys and usage for your whole team. You’ll create a team and buy its seats here.
+				</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<Button disabled>Create a team</Button>
+			</CardContent>
+		</Card>
+	);
+}
+
 function CreateTeam() {
 	const api = useApi();
 	const account = useAccount();
@@ -195,6 +213,7 @@ function CreateTeam() {
 
 function TeamList() {
 	const account = useAccount();
+	const teamPass = useOnSale("teamPass");
 	const api = useApi();
 	const teams = useQuery({
 		queryKey: ["teams"],
@@ -217,7 +236,7 @@ function TeamList() {
 					<Loading label="Loading your teams" rows={2} />
 				) : !teams.data.data.length ? (
 					<EmptyState title="You’re not in a team yet">
-						Create one below, or open an invite someone sent you.
+						{teamPass ? "Create one below, or open" : "Open"} an invite someone sent you.
 					</EmptyState>
 				) : (
 					<ul className="divide-y">
@@ -304,7 +323,7 @@ export function PassCard({ team }: { team: Team }) {
 				{team.role === "owner" && (
 					// Kept for buying seats, adding or removing them and cancelling (TeamPass part 3).
 					<div className="text-muted-foreground mt-auto rounded-lg border border-dashed p-4 text-sm">
-						Buying, adding and removing seats, and cancelling, will be here soon.
+						TeamPass opens soon. Buying, adding and removing seats, and cancelling, will be here.
 						{teamMaxSeats !== null && (
 							<>
 								{" "}
@@ -970,6 +989,7 @@ function TeamView({ team }: { team: Team }) {
 
 export function TeamPage() {
 	const account = useAccount();
+	const teamPass = useOnSale("teamPass");
 	if (account.teamId && !account.team)
 		return (
 			<div className="p-4 pt-6 md:p-8">
@@ -985,10 +1005,10 @@ export function TeamPage() {
 			/>
 			<div className="grid gap-4 lg:grid-cols-2">
 				<TeamList />
-				<CreateTeam />
+				{teamPass === undefined ? null : teamPass ? <CreateTeam /> : <TeamPassSoon />}
 			</div>
 			<p className="text-muted-foreground flex items-center gap-2 text-xs">
-				<Users className="size-3.5" aria-hidden="true" />
+				<Users className="size-3.5 shrink-0" aria-hidden="true" />
 				Switch between your account and your teams from the menu at the top of the sidebar.
 			</p>
 		</div>

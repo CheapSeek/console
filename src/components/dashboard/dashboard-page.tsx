@@ -66,6 +66,7 @@ import {
 	Segmented,
 	useAddressValue,
 } from "@/components/common";
+import { BuyButton, PaymentsNotice } from "@/components/billing/payments";
 import { seatText } from "@/components/team/team-page";
 import { useOpen } from "@/components/shell/actions";
 import { Button } from "@/lib/components/button";
@@ -334,10 +335,10 @@ function GetStartedCard({ needsTopUp }: { needsTopUp: boolean }) {
 			<CardContent className="space-y-5">
 				<div className="flex flex-wrap gap-2">
 					{needsTopUp && (
-						<Button onClick={() => open({ kind: "top-up" })}>
+						<BuyButton product="topUp" onClick={() => open({ kind: "top-up" })}>
 							<Wallet />
 							Top up balance
-						</Button>
+						</BuyButton>
 					)}
 					<Button
 						variant={needsTopUp ? "outline" : "default"}
@@ -435,12 +436,13 @@ export function DashboardPage() {
 					Create API Key
 				</Button>
 				{account.manages && (
-					<Button onClick={() => open({ kind: "top-up" })}>
+					<BuyButton product="topUp" onClick={() => open({ kind: "top-up" })}>
 						<Plus />
 						Top up
-					</Button>
+					</BuyButton>
 				)}
 			</PageHeader>
+			<PaymentsNotice />
 
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
 				<Segmented

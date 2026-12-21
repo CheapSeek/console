@@ -5,11 +5,20 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
+import type { ComponentProps } from "react";
 
 import { ConsoleError, type Model, type Reseller } from "@/cheapseek/api";
 import { sitePath } from "@/cheapseek/config";
-import { meOptions, modelsOptions, resellerOptions, useAccount, useApi } from "@/cheapseek/context";
-import { date, tokenRate, wholeCurrency } from "@/cheapseek/format";
+import {
+	meOptions,
+	modelsOptions,
+	productQuoteOptions,
+	resellerOptions,
+	useAccount,
+	useApi,
+	useOnSale,
+} from "@/cheapseek/context";
+import { charged, date, tokenRate, wholeCurrency } from "@/cheapseek/format";
 import { className, concurrencyFor, resellerTerms } from "@/cheapseek/plans";
 import {
 	ConsoleLink,
@@ -21,6 +30,7 @@ import {
 	Notice,
 	PageHeader,
 } from "@/components/common";
+import { BuyButton, PaymentsNotice } from "@/components/billing/payments";
 import { useOpen } from "@/components/shell/actions";
 import { Badge } from "@/lib/components/badge";
 import { Button } from "@/lib/components/button";
@@ -51,10 +61,28 @@ const statusNames: Record<Reseller["status"], string> = {
 };
 const share = (part: number, whole: number) => (whole > 0 ? Math.min(100, (part / whole) * 100) : 0);
 
+/** The way to the website's reseller sign-up, inactive until that opens. */
+function SignUp({ children, ...props }: ComponentProps<typeof Button>) {
+	return useOnSale("reseller") ? (
+		<Button asChild {...props}>
+			<a href={sitePath("resellers/sign-up/")}>{children}</a>
+		</Button>
+	) : (
+		<Button disabled {...props}>
+			Opening soon
+		</Button>
+	);
+}
+
 /** For accounts that aren't resellers: what reselling is, with the terms from plans.json. */
 function Explainer({ hasPass }: { hasPass: boolean }) {
 	const terms = resellerTerms;
 	const tiers = terms?.topUpBonus.tiers ?? [];
+	const onSale = useOnSale("reseller");
+	const quote = useQuery({
+		...productQuoteOptions(useApi(), "reseller-fee"),
+		enabled: onSale === true && !hasPass,
+	}).data;
 	return (
 		<Card className="max-w-3xl">
 			<CardHeader>
@@ -89,12 +117,22 @@ function Explainer({ hasPass }: { hasPass: boolean }) {
 						An account with a pass can’t become a reseller account.
 					</Notice>
 				)}
+				{quote && (
+					<div className="bg-muted/40 max-w-sm rounded-lg border p-4">
+						<Facts
+							rows={[
+								["Sign-up fee", charged(quote.amountCents, quote.currency)],
+								["Payment fee", charged(quote.feeCents, quote.currency)],
+								["Total before tax", charged(quote.totalCents, quote.currency)],
+							]}
+						/>
+					</div>
+				)}
+				{!hasPass && onSale === false && (
+					<Notice title="Reseller sign-up opens soon">You’ll be able to sign up from here.</Notice>
+				)}
 				<div className="flex flex-wrap gap-2">
-					{!hasPass && (
-						<Button asChild>
-							<a href={sitePath("resellers/sign-up/")}>Become a reseller</a>
-						</Button>
-					)}
+					{!hasPass && <SignUp>Become a reseller</SignUp>}
 					<Button asChild variant="outline">
 						<a href={sitePath("resellers/")}>About reselling</a>
 					</Button>
@@ -308,7 +346,7 @@ export function ResellerPage() {
 	const me = useQuery(meOptions(api));
 	const reseller = useQuery({ ...resellerOptions(api), enabled: !teamId });
 	const models = useQuery(modelsOptions(api));
-	// Before the reseller route is live the API answers 404: nobody is a reseller yet.
+	// An API without the reseller route answers 404: nobody is a reseller there.
 	const notYet = reseller.error instanceof ConsoleError && reseller.error.status === 404;
 	const data = reseller.data;
 	const hasPass = !!me.data?.membership;
@@ -316,12 +354,13 @@ export function ResellerPage() {
 		<div className="space-y-4 p-4 pt-6 md:p-8">
 			<PageHeader title="Reseller" description="Your reseller prices, top-up bonus and fee credit">
 				{data?.status === "active" && (
-					<Button onClick={() => open({ kind: "top-up" })}>
+					<BuyButton product="topUp" onClick={() => open({ kind: "top-up" })}>
 						<Plus />
 						Top up
-					</Button>
+					</BuyButton>
 				)}
 			</PageHeader>
+			{data?.status === "active" && <PaymentsNotice />}
 			{teamId ? (
 				<Notice title="Reselling is for personal accounts">
 					Switch to your personal account to see reselling.
@@ -343,9 +382,7 @@ export function ResellerPage() {
 							tone="warning"
 							title="Waiting for the sign-up fee"
 							action={
-								<Button asChild variant="outline">
-									<a href={sitePath("resellers/sign-up/")}>Finish signing up</a>
-								</Button>
+								<SignUp variant="outline">Finish signing up</SignUp>
 							}
 						>
 							Your reseller prices start once the {wholeCurrency(data.fee.amountCents)} fee is paid. If you

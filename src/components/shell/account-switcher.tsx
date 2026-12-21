@@ -5,7 +5,7 @@ import { Check, ChevronsUpDown, Plus, User } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
 import type { Team } from "@/cheapseek/api";
-import { meOptions, useAccount, useApi } from "@/cheapseek/context";
+import { meOptions, useAccount, useApi, useOnSale } from "@/cheapseek/context";
 import { useConsoleHref } from "@/components/common";
 import {
 	DropdownMenu,
@@ -62,6 +62,7 @@ function Badge({ team }: { team?: Team }) {
 export function AccountSwitcher() {
 	const account = useAccount();
 	const me = useQuery(meOptions(useApi()));
+	const teamPass = useOnSale("teamPass");
 	const router = useRouter();
 	const pathname = usePathname();
 	const toHref = useConsoleHref();
@@ -145,8 +146,8 @@ export function AccountSwitcher() {
 								)}
 							</DropdownMenuItem>
 						))}
-						<DropdownMenuSeparator />
-						<DropdownMenuItem
+						{teamPass && <DropdownMenuSeparator />}
+						{teamPass && <DropdownMenuItem
 							onSelect={() => {
 								choose(null);
 								router.push(toHref("/team/#create"));
@@ -155,7 +156,7 @@ export function AccountSwitcher() {
 						>
 							<Plus className="text-muted-foreground size-4" />
 							Create a team
-						</DropdownMenuItem>
+						</DropdownMenuItem>}
 					</DropdownMenuContent>
 				</DropdownMenu>
 			</SidebarMenuItem>

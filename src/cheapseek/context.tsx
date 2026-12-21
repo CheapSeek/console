@@ -1,9 +1,16 @@
 "use client";
 
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions, useQuery } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
 
-import type { ActivityFilters, ConsoleClient, Range, Team } from "./api";
+import type {
+	ActivityFilters,
+	ConsoleClient,
+	Product,
+	ProductQuote,
+	Range,
+	Team,
+} from "./api";
 import type { GroupBy } from "./breakdown";
 import type { Scenario } from "./scenarios";
 
@@ -12,11 +19,14 @@ export interface Session {
 	/** The sample state on show, or undefined with a real account. */
 	scenario?: Scenario;
 	signOut: () => void;
+	/** Ends the session after the account was deleted, and shows the goodbye page. */
+	leave: () => void;
 	/** Opens the sign-in provider's own account settings. */
 	manage: () => void;
 }
 export const SessionContext = createContext<Session>({
 	signOut: () => {},
+	leave: () => {},
 	manage: () => {},
 });
 export const useSession = () => useContext(SessionContext);
@@ -54,6 +64,26 @@ export const meOptions = (api: ConsoleClient) =>
 		queryKey: ["me"],
 		queryFn: ({ signal }) => api.me(signal),
 		staleTime: 15000,
+		// While top-ups are closed, look again each minute: the buttons open by themselves.
+		refetchInterval: (query) =>
+			query.state.data && !query.state.data.checkout?.topUp ? 60000 : false,
+	});
+/**
+ * Whether a product can be bought right now: the API says so in /console/me, and silence means
+ * closed. Undefined until it has answered.
+ */
+export function useOnSale(product: Product) {
+	const me = useQuery(meOptions(useApi()));
+	return me.data && me.data.checkout?.[product] === true;
+}
+export const productQuoteOptions = (
+	api: ConsoleClient,
+	product: ProductQuote["product"],
+) =>
+	queryOptions({
+		queryKey: ["product-quote", product],
+		queryFn: ({ signal }) => api.productQuote(product, signal),
+		staleTime: 60000,
 	});
 export const balanceOptions = (api: ConsoleClient) =>
 	queryOptions({

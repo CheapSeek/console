@@ -8,10 +8,10 @@ import {
 import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import type { Key, KeyInput, KeyList } from "@/cheapseek/api";
+import { ConsoleError, type Key, type KeyInput, type KeyList } from "@/cheapseek/api";
 import { keysOptions, modelsOptions, useApi } from "@/cheapseek/context";
 import { date, toCents } from "@/cheapseek/format";
-import { BusyButton, FormError, useCopy } from "@/components/common";
+import { BusyButton, FormError, Notice, useCopy } from "@/components/common";
 import { Field } from "@/components/field";
 import { Button } from "@/lib/components/button";
 import {
@@ -174,12 +174,18 @@ export default function KeyDialog({
 			void client.invalidateQueries({ queryKey: ["me"] });
 		} catch (cause) {
 			if (previous) client.setQueryData(queryKey, previous);
+			// The key may exist even though its answer was lost, so the list behind has to show it.
+			else if (!editing) void client.invalidateQueries({ queryKey });
 			setError(cause);
 		} finally {
 			inFlight.current = false;
 			setBusy(false);
 		}
 	}
+
+	// No answer, or a failure on the API's side: the key may have been created all the same.
+	const answered = error instanceof ConsoleError;
+	const unsure = error !== null && !editing && (!answered || error.status >= 500);
 
 	const step = issued
 		? {
@@ -217,7 +223,7 @@ export default function KeyDialog({
 							label={issued.name}
 							hint={
 								models.data &&
-								`It works with all ${models.data.data.length} models.`
+								`It works with all ${models.data.data.filter((model) => model.status === "available").length} models on offer.`
 							}
 							error={
 								copied === "failed"
@@ -348,7 +354,14 @@ export default function KeyDialog({
 								</Field>
 							)}
 						</div>
-						{error !== null && <FormError error={error} />}
+						{error !== null && (answered || editing) && <FormError error={error} />}
+						{unsure && (
+							<Notice tone="warning" title="We couldn’t confirm your key">
+								{answered ? "" : "The connection broke off before an answer came. "}
+								The key may have been created without you seeing it. Check your key list: if it’s
+								there, revoke it and create another. Trying again here won’t make a second key.
+							</Notice>
+						)}
 						<DialogFooter>
 							<Button
 								type="button"

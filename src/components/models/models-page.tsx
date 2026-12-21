@@ -23,6 +23,7 @@ import {
 	Facts,
 	Loading,
 	ModelMark,
+	Notice,
 	PageHeader,
 	Segmented,
 } from "@/components/common";
@@ -101,7 +102,7 @@ function Name({ model, onOpen }: { model: Model; onOpen: () => void }) {
 			{model.displayName}
 			{model.status === "coming_soon" && (
 				<Badge variant="outline" className="text-muted-foreground">
-					Coming soon
+					Opening soon
 				</Badge>
 			)}
 		</button>
@@ -111,6 +112,9 @@ function Name({ model, onOpen }: { model: Model; onOpen: () => void }) {
 function Details({ model, shownClasses, own }: { model: Model; shownClasses: PriceClass[]; own: PriceClass }) {
 	return (
 		<div className="space-y-6 overflow-y-auto px-4 pb-6">
+			{model.status === "coming_soon" && (
+				<Notice title="This model opens soon">Requests to it are refused until then.</Notice>
+			)}
 			<Facts
 				rows={[
 					model.section === "cyber" && ["Section", sectionName.cyber],
@@ -190,6 +194,8 @@ export function ModelsPage() {
 		if (model) setShown({ model, open: true });
 	}, [asked, list]);
 
+	// The API says which models answer (status in GET /public/models).
+	const soon = list?.filter((model) => model.status === "coming_soon").length ?? 0;
 	const query = search.trim().toLowerCase();
 	const found = list?.filter(
 		(model) => !query || model.displayName.toLowerCase().includes(query) || model.id.includes(query),
@@ -200,7 +206,7 @@ export function ModelsPage() {
 		<div className="space-y-4 p-4 pt-6 md:p-8">
 			<PageHeader
 				title="Models"
-				description="Every model works with any of your API keys, in OpenAI and Anthropic formats. Prices are in USD per 1M tokens."
+				description={`${soon ? `${list!.length - soon} models answer today and ${soon} more open soon. They work` : "Every model works"} with any of your API keys, in OpenAI and Anthropic formats. Prices are in USD per 1M tokens.`}
 			/>
 			<div className="flex flex-wrap items-center gap-3">
 				<div className="relative w-full sm:w-64">

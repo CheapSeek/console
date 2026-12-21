@@ -1,5 +1,5 @@
 # CheapSeek's console API, as the console uses it. src/cheapseek/api-schema.ts is generated from
-# this file. GET /console/reseller (the Reseller schema) is not served yet.
+# this file.
 openapi: 3.1.0
 info:
   title: CheapSeek Console API
@@ -23,6 +23,34 @@ paths:
       summary: Who is signed in, their account, membership and feature flags. The console shell loads this first.
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      summary: Delete my account. Backs the console's "Delete my account" button.
+      description: |
+        In order: 409 team_has_members if the caller is the only
+        owner of a team that still has other members; renewing subscriptions on the accounts only the caller uses
+        are cancelled at the provider (a provider error answers 5xx and nothing is deleted); then, in one
+        transaction, every API key the caller holds is revoked, personal data is deleted or anonymised (name,
+        email, country, sign-in link, team memberships and invites, reseller application text, pending emails,
+        alerts), those accounts are closed, the account_deleted email is queued to the old address and an
+        audit row is written; finally the Clerk user is deleted. Billing records (8 years) and usage counts
+        (2 years) are kept, keyed by ids only, as the privacy policy says. A remaining balance is not refunded.
+        Allowed for a suspended or closed account. After success the session no longer authenticates, so a
+        repeat call answers 401.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses:
+        "200":
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [deletedAt]
+                properties:
+                  deletedAt: { type: string, format: date-time }
+        "409": { description: "team_has_members: make someone else an owner or remove the members first.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
         default: { $ref: "#/components/responses/Problem" }
   /console/balance:
     get:
@@ -141,7 +169,7 @@ paths:
         default: { $ref: "#/components/responses/Problem" }
   /console/billing/topups:
     get:
-      summary: Top-up history.
+      summary: Top-up history. Also answers while payments are switched off.
       parameters:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
         - { name: cursor, in: query, schema: { type: string } }
@@ -158,7 +186,7 @@ paths:
                   nextCursor: { type: [string, "null"] }
         default: { $ref: "#/components/responses/Problem" }
     post:
-      summary: Start a top-up. Returns the hosted checkout URL. The balance is credited only when the provider confirms payment.
+      summary: Start a top-up. Returns the hosted checkout URL. The balance is credited only when the provider confirms payment. At most 20 checkout and portal sessions per account in 10 minutes, together; then 429 rate_limited with Retry-After.
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
       requestBody:
@@ -169,7 +197,7 @@ paths:
               type: object
               required: [amountCents]
               properties:
-                amountCents: { type: integer, description: "Between plans.json topUp.minCents and maxCents." }
+                amountCents: { type: integer, description: "Between plans.json topUp.minCents and maxCents, in steps of topUp.stepCents (whole dollars)." }
                 paymentRail: { type: string, enum: [auto, india_upi, international], default: auto }
       responses:
         "201":
@@ -207,14 +235,34 @@ paths:
                 required: [amountCents, feeCents, totalCents, currency, paymentRail]
                 properties:
                   amountCents: { type: integer, description: Credited to the balance. }
-                  feeCents: { type: integer, description: "0 from plans.json topUp.feeFreeFromCents." }
+                  feeCents: { type: integer, description: "Payment fee added at checkout (plans.json paymentFees). Show it as its own line named Payment fee." }
                   totalCents: { type: integer }
                   currency: { type: string }
                   paymentRail: { type: string, enum: [india_upi, international] }
         default: { $ref: "#/components/responses/Problem" }
+  /console/billing/product-quote:
+    get:
+      summary: What checkout charges for a fixed-price product before tax (price + payment fee). A pass charges the same on every renewal.
+      parameters:
+        - { name: product, in: query, required: true, schema: { type: string, enum: [superpass-monthly, superpass-annual, reseller-fee] } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [product, amountCents, feeCents, totalCents, currency]
+                properties:
+                  product: { type: string, enum: [superpass-monthly, superpass-annual, reseller-fee] }
+                  amountCents: { type: integer, description: The price in plans.json. }
+                  feeCents: { type: integer, description: "Payment fee added at checkout (plans.json paymentFees)." }
+                  totalCents: { type: integer }
+                  currency: { type: string }
+        default: { $ref: "#/components/responses/Problem" }
   /console/billing/membership/checkout:
     post:
-      summary: Start SuperPass checkout. Returns a hosted checkout URL.
+      summary: Start SuperPass checkout. Returns a hosted checkout URL. Shares the session limit of POST /console/billing/topups.
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
       requestBody:
@@ -232,7 +280,7 @@ paths:
         default: { $ref: "#/components/responses/Problem" }
   /console/billing/portal:
     post:
-      summary: Provider's self-serve portal (membership, payment method, invoices).
+      summary: Provider's self-serve portal (membership, payment method, invoices). Shares the session limit of POST /console/billing/topups.
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string, format: uri } } } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -263,6 +311,38 @@ paths:
         content: { application/json: { schema: { $ref: "#/components/schemas/BillingProfile" } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/BillingProfile" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/reseller:
+    get:
+      summary: Reseller status, fee credit progress and top-up bonus tier for the caller's personal account. Drives the console's Reseller page.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Reseller" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /console/reseller/application:
+    post:
+      summary: >
+        Apply to become a reseller and start the one-time fee checkout (plans.json reseller.signupFeeCents). No approval step:
+        the account becomes a reseller when the payment succeeds (webhook), never on the browser's return. Refused with 409
+        reseller_ineligible when the account is a team account, holds an active SuperPass or TeamPass, or is already an active
+        or revoked reseller. If the account has an unpaid application, it is updated and a fresh checkout is returned.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResellerApplicationInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [applicationId, url]
+                properties:
+                  applicationId: { type: string }
+                  url: { type: string, format: uri, description: Hosted checkout for the reseller fee. Returns to SITE_ORIGIN /app/reseller/. }
         default: { $ref: "#/components/responses/Problem" }
   /console/teams:
     get:
@@ -554,7 +634,7 @@ paths:
                   nextCursor: { type: [string, "null"] }
         default: { $ref: "#/components/responses/Problem" }
     post:
-      summary: Start a top-up for the team balance (owner or admin).
+      summary: Start a top-up for the team balance (owner or admin). Session limit as POST /console/billing/topups, counted per team.
       parameters:
         - { name: teamId, in: path, required: true, schema: { type: string } }
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -566,7 +646,7 @@ paths:
               type: object
               required: [amountCents]
               properties:
-                amountCents: { type: integer, description: "Between plans.json topUp.minCents and maxCents." }
+                amountCents: { type: integer, description: "Between plans.json topUp.minCents and maxCents, in steps of topUp.stepCents (whole dollars)." }
                 paymentRail: { type: string, enum: [auto, india_upi, international], default: auto }
       responses:
         "201":
@@ -634,7 +714,7 @@ components:
         fields: { type: object, additionalProperties: { type: string }, description: "Per-field messages for validation_failed." }
     Me:
       type: object
-      required: [user, account, membership, priceClass, flags]
+      required: [user, account, membership, priceClass, flags, checkout]
       properties:
         user:
           type: object
@@ -665,6 +745,18 @@ components:
             hasTopUp: { type: boolean }
             hasKey: { type: boolean }
             hasRequest: { type: boolean }
+        checkout:
+          type: object
+          required: [topUp, superPass, teamPass, reseller]
+          description: |
+            What can be bought right now. False hides or disables the buy button: payments are off, a product is not set
+            up at the provider, or sign-up for it is closed. Account rules still apply at checkout (a reseller account
+            holds no pass, a pass holder cannot become a reseller), and a true flag can still meet a provider outage (503).
+          properties:
+            topUp: { type: boolean, description: "Balance top-ups, personal and team, on the caller's payment rail." }
+            superPass: { type: boolean, description: "Every SuperPass price (monthly and yearly)." }
+            teamPass: { type: boolean }
+            reseller: { type: boolean, description: "The one-time reseller sign-up fee." }
     Membership:
       type: object
       required: [source, activeUntil, cancelAtPeriodEnd]
@@ -876,7 +968,7 @@ components:
         id: { type: string }
         displayName: { type: string }
         section: { type: string, enum: [standard, cyber], description: "Catalogue section. Cyber models are modified checkpoints." }
-        status: { type: string, enum: [available, coming_soon] }
+        status: { type: string, enum: [available, coming_soon], description: "available only while the gateway has an enabled route for the model (checked every minute); otherwise coming_soon. Same in /public/plans." }
         quantization: { type: [string, "null"] }
         contextTokens: { type: [integer, "null"], description: "Context window in tokens; null when the upstream does not publish it." }
         maxOutputTokens: { type: [integer, "null"], description: "Largest output per request in tokens; null when unknown." }

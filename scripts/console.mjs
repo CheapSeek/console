@@ -23,7 +23,8 @@ function preparePlans() {
 		join(folder, "plans.json"),
 		JSON.stringify(
 			plans,
-			(key, value) => (key === "$comment" || (/.Status$/.test(key) && typeof value === "string") ? undefined : value),
+			// The fee rules name payment providers, and the API quotes every fee anyway.
+			(key, value) => (key === "$comment" || key === "paymentFees" || (/.Status$/.test(key) && typeof value === "string") ? undefined : value),
 			"\t",
 		),
 	);
@@ -37,6 +38,9 @@ function next(...args) {
 		process.env.PUBLIC_CLERK_PUBLISHABLE_KEY ||
 		(process.env.CF_PAGES_BRANCH === "main" ? site.clerkPublishableKey : "") ||
 		"";
+	// Never put sample data online: the live site without a sign-in key is a mistake, not a preview.
+	if (process.env.CF_PAGES_BRANCH === "main" && !clerkKey)
+		throw Error("The production build needs the sign-in key (clerkPublishableKey in site.config.json).");
 	const bin = createRequire(import.meta.url).resolve("next/dist/bin/next");
 	const { status } = spawnSync(process.execPath, [bin, ...args], {
 		cwd: root,
@@ -142,7 +146,9 @@ function stageSource(top) {
 	mkdirSync(join(top, "shared/packages/contracts"), { recursive: true });
 	mkdirSync(join(top, "shared/apps/web"), { recursive: true });
 	copyFileSync(join(root, "src/cheapseek/generated/plans.json"), join(top, "shared/packages/contracts/plans.json"));
-	copyFileSync(join(repo, "apps/web/site.config.json"), join(top, "shared/apps/web/site.config.json"));
+	// Only the address: our own sign-in key is of no use to anyone else's copy.
+	const { apiOrigin } = JSON.parse(readFileSync(join(repo, "apps/web/site.config.json"), "utf8"));
+	writeFileSync(join(top, "shared/apps/web/site.config.json"), JSON.stringify({ apiOrigin }, null, 2) + "\n");
 	writeFileSync(
 		join(top, "shared/README.md"),
 		"Files the build reads from the rest of CheapSeek's repository: the prices (internal notes removed) and the public addresses. `scripts/console.mjs` uses them when this folder is present.\n",

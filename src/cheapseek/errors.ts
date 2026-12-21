@@ -51,8 +51,19 @@ export const gatewayErrors: Record<
   },
 };
 
-/** The Console API's team refusals in plain words (Problem codes in contract/console-api.openapi.yaml). */
+/** Answers that mean no payment can be taken right now. */
+export const paymentsClosed = new Set([
+  "billing_unavailable",
+  "payment_provider_unavailable",
+  "billing_not_configured",
+  "topup_provider_disabled",
+  "subscription_provider_disabled",
+]);
+
+/** The Console API's other refusals in plain words (Problem codes in contract/console-api.openapi.yaml). */
 export const teamErrors: Record<string, string> = {
+  reseller_signup_closed:
+    "Reseller sign-up isn’t open yet. Nothing was sent or charged.",
   team_limit_reached:
     "You already own as many teams as one person can. Leave or close one first.",
   team_pass_inactive:
@@ -65,4 +76,6 @@ export const teamErrors: Record<string, string> = {
     "This invite was sent to a different email. Sign in with that email, or ask the team to invite this one.",
   invite_exists: "This email already has an open invite.",
   already_member: "This person is already in the team.",
+  team_has_members:
+    "You’re the only owner of a team that still has other people in it.",
 };

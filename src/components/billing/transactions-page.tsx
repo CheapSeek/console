@@ -3,8 +3,9 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Download, Plus } from "lucide-react";
 
-import type { TopUp } from "@/cheapseek/api";
-import { meOptions, topUpsOptions, useApi } from "@/cheapseek/context";
+import { ConsoleError, type TopUp } from "@/cheapseek/api";
+import { meOptions, topUpsOptions, useApi, useOnSale } from "@/cheapseek/context";
+import { paymentsClosed } from "@/cheapseek/errors";
 import { charged, currency, date } from "@/cheapseek/format";
 import { pass } from "@/cheapseek/plans";
 import {
@@ -35,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { describeTopUp } from "./checkout-status";
+import { BuyButton, PaymentsNotice } from "./payments";
 
 const tones: Partial<Record<TopUp["status"], string>> = {
 	paid: "border-positive/40 text-positive",
@@ -80,14 +82,20 @@ export function TransactionsPage() {
 	const me = useQuery(meOptions(api));
 	const history = useInfiniteQuery(topUpsOptions(api));
 	const rows = history.data?.pages.flatMap((page) => page.data) ?? [];
+	// With payments switched off, the API has no history to give: that is an empty list, not a fault.
+	const closed =
+		useOnSale("topUp") === false &&
+		history.error instanceof ConsoleError &&
+		paymentsClosed.has(history.error.code);
 	return (
 		<div className="space-y-4 p-4 pt-6 md:p-8">
 			<PageHeader title="Transactions">
-				<Button onClick={() => open({ kind: "top-up" })}>
+				<BuyButton product="topUp" onClick={() => open({ kind: "top-up" })}>
 					<Plus />
 					Top up
-				</Button>
+				</BuyButton>
 			</PageHeader>
+			<PaymentsNotice />
 			<Card>
 				<CardHeader>
 					<CardTitle>Transaction History</CardTitle>
@@ -98,7 +106,7 @@ export function TransactionsPage() {
 					</CardDescription>
 				</CardHeader>
 				<CardContent>
-					{!history.data ? (
+					{!history.data && !closed ? (
 						history.isError ? (
 							<ErrorState
 								error={history.error}
@@ -182,13 +190,14 @@ export function TransactionsPage() {
 						<EmptyState
 							title="No transactions yet"
 							action={
-								<Button
+								<BuyButton
+									product="topUp"
 									variant="outline"
 									onClick={() => open({ kind: "top-up" })}
 								>
 									<Plus />
 									Top up
-								</Button>
+								</BuyButton>
 							}
 						>
 							Each payment shows up here with its receipt.

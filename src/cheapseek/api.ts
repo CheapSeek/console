@@ -19,6 +19,11 @@ export type Activity = Schema["ActivityEntry"];
 export type ActivityFilters = NonNullable<
   paths["/console/activity"]["get"]["parameters"]["query"]
 >;
+/** What can be bought right now (`checkout` in /console/me). An API that doesn't send it yet sells nothing. */
+export type Product = keyof Schema["Me"]["checkout"];
+export type Me = Omit<Schema["Me"], "checkout"> & Partial<Pick<Schema["Me"], "checkout">>;
+export type ProductQuote =
+  paths["/console/billing/product-quote"]["get"]["responses"][200]["content"]["application/json"];
 export type Quote =
   paths["/console/billing/quote"]["get"]["responses"][200]["content"]["application/json"];
 export type CreateTopUp =
@@ -55,6 +60,8 @@ type Request = {
   body?: unknown;
   idempotencyKey?: string;
   signal?: AbortSignal;
+  /** Longest wait for an answer, in milliseconds. */
+  timeout?: number;
 };
 
 function url(path: string, query: Record<string, string | number | undefined>) {
@@ -87,7 +94,8 @@ export class ConsoleClient {
   ) {
     this.world =
       world ??
-      (scenario
+      // A build with a sign-in key has no sample data in it at all.
+      (!process.env.NEXT_PUBLIC_CLERK_KEY && scenario
         ? import("./mock").then(({ createWorld }) => createWorld(scenario))
         : undefined);
     this.sample = this.world?.then((sample) => sample.demo(teamId));
@@ -203,7 +211,7 @@ export class ConsoleClient {
     sample: (demo: Demo) => T,
     request: Request = {},
   ): Promise<T> {
-    const { method = "GET", body, idempotencyKey, signal } = request;
+    const { method = "GET", body, idempotencyKey, signal, timeout: wait = 12000 } = request;
     if (this.sample) {
       const demo = await this.sample;
       await demo.beforeRequest(method, signal);
@@ -223,7 +231,7 @@ export class ConsoleClient {
     }
     if (body !== undefined) headers.set("Content-Type", "application/json");
     if (idempotencyKey) headers.set("Idempotency-Key", idempotencyKey);
-    const timeout = AbortSignal.timeout(12000);
+    const timeout = AbortSignal.timeout(wait);
     const response = await fetch(`${this.origin}${path}`, {
       method,
       headers,
@@ -251,9 +259,17 @@ export class ConsoleClient {
   }
 
   me(signal?: AbortSignal) {
-    return this.run<Schema["Me"]>("/console/me", (demo) => demo.me(), {
+    return this.run<Me>("/console/me", (demo) => demo.me(), {
       signal,
     });
+  }
+  /** Deletes the person's account for good. Slow: it also stops renewals at the payment provider. */
+  deleteMe(idempotencyKey: string) {
+    return this.run<{ deletedAt: string }>(
+      "/console/me",
+      (demo) => demo.deleteMe(),
+      { method: "DELETE", idempotencyKey, timeout: 60000 },
+    );
   }
   balance(signal?: AbortSignal) {
     return this.run<Schema["Balance"]>(
@@ -341,6 +357,14 @@ export class ConsoleClient {
       { signal },
     );
   }
+  /** What checkout charges for a pass or the reseller fee, before tax. */
+  productQuote(product: ProductQuote["product"], signal?: AbortSignal) {
+    return this.run<ProductQuote>(
+      url("/console/billing/product-quote", { product }),
+      (demo) => demo.productQuote(product),
+      { signal },
+    );
+  }
   topUps(cursor?: string, signal?: AbortSignal) {
     return this.run<Page<TopUp>>(
       url(this.own("/console/billing/topups"), { cursor }),
@@ -388,7 +412,7 @@ export class ConsoleClient {
     const demo = await this.sample;
     demo?.completeCheckout(kind, id, paid);
   }
-  /** GET /console/reseller: the Reseller schema (not served yet). Personal only. */
+  /** GET /console/reseller: reselling status, fee credit and bonus. Personal only. */
   reseller(signal?: AbortSignal) {
     return this.run<Reseller>("/console/reseller", (demo) => demo.reseller(), { signal });
   }

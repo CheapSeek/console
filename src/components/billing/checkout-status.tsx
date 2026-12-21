@@ -215,7 +215,10 @@ export function CheckoutStatus({
 }) {
 	const [checkout, setCheckout] = useState(() => readCheckout(accountId));
 	const [dismissed, setDismissed] = useState(false);
-	const pendingId = rows.find((row) => row.status === "pending")?.id;
+	// An older one was left at checkout, not paid: Transactions still lists it.
+	const pendingId = rows.find(
+		(row) => row.status === "pending" && Date.now() - Date.parse(row.createdAt) < 3600000,
+	)?.id;
 	useEffect(() => {
 		if (!checkout && pendingId && !dismissed)
 			setCheckout({ kind: "top-up", id: pendingId });

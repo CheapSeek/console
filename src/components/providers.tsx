@@ -21,7 +21,7 @@ import {
 } from "react";
 
 import { ConsoleClient } from "@/cheapseek/api";
-import { apiOrigin, clerkKey } from "@/cheapseek/config";
+import { apiOrigin, clerkKey, consolePath } from "@/cheapseek/config";
 import {
 	AccountContext,
 	ApiContext,
@@ -51,12 +51,14 @@ export function ConsoleRoot({
 	token,
 	scenario,
 	signOut,
+	leave,
 	manage,
 	children,
 }: {
 	token: () => Promise<string | null>;
 	scenario?: Scenario;
 	signOut: () => void;
+	leave: () => void;
 	manage: () => void;
 	children: ReactNode;
 }) {
@@ -116,7 +118,7 @@ export function ConsoleRoot({
 
 	return (
 		<ApiContext.Provider value={api}>
-			<SessionContext.Provider value={{ scenario, signOut, manage }}>
+			<SessionContext.Provider value={{ scenario, signOut, leave, manage }}>
 				<AccountContext.Provider value={account}>
 					<QueryClientProvider client={client}>
 						<TooltipProvider delayDuration={200}>
@@ -168,6 +170,7 @@ function SampleSession({ children }: { children: ReactNode }) {
 			token={async () => null}
 			scenario={scenario}
 			signOut={explain("Logging out")}
+			leave={() => location.replace(consolePath("/goodbye/"))}
 			manage={explain("Changing your sign-in")}
 		>
 			{children}
@@ -205,7 +208,10 @@ function Frame() {
 export function Providers({ children }: { children: ReactNode }) {
 	const [mounted, setMounted] = useState(false);
 	useEffect(() => setMounted(true), []);
-	const Session = clerkKey ? AccountSession : SampleSession;
+	// Inlined at build time, so a build with a sign-in key contains no sample session.
+	const Session = process.env.NEXT_PUBLIC_CLERK_KEY ? AccountSession : SampleSession;
+	// The goodbye page comes after the session has ended.
+	const open = usePathname() === "/goodbye/";
 	return (
 		<ThemeProvider
 			// Dark only, like the rest of the V18 site.
@@ -216,7 +222,9 @@ export function Providers({ children }: { children: ReactNode }) {
 			enableSystem={false}
 			disableTransitionOnChange
 		>
-			{mounted ? (
+			{open ? (
+				children
+			) : mounted ? (
 				<Boundary>
 					<Suspense fallback={<Frame />}>
 						<Session>{children}</Session>

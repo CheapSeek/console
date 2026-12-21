@@ -18,6 +18,7 @@ import {
 	meOptions,
 	useAccount,
 	useApi,
+	useOnSale,
 	useSession,
 } from "@/cheapseek/context";
 import { dollars } from "@/cheapseek/format";
@@ -134,6 +135,7 @@ function Group({ label, children }: { label?: string; children: ReactNode }) {
 function BalanceButton() {
 	const balance = useQuery(balanceOptions(useApi()));
 	const { teamId, manages } = useAccount();
+	const onSale = useOnSale("topUp");
 	const open = useOpen();
 	const { isMobile, setOpenMobile } = useSidebar();
 	return (
@@ -144,7 +146,7 @@ function BalanceButton() {
 					if (isMobile) setOpenMobile(false);
 					open({ kind: "top-up" });
 				}}
-				disabled={!manages}
+				disabled={!manages || !onSale}
 				className="enabled:hover:bg-sidebar-accent flex w-full items-center enabled:cursor-pointer justify-between rounded-md p-2 text-left transition-colors"
 			>
 				<span className="flex items-center gap-2">
@@ -158,7 +160,7 @@ function BalanceButton() {
 						</span>
 					</span>
 				</span>
-				{manages && <span className="font-sans text-xs">Top up</span>}
+				{manages && onSale && <span className="font-sans text-xs">Top up</span>}
 			</button>
 		</div>
 	);
