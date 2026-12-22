@@ -29,6 +29,8 @@ const plexMono = localFont({
 export const metadata: Metadata = {
 	title: { default: "Console | CheapSeek", template: "%s · Console | CheapSeek" },
 	robots: { index: false, follow: false },
+	// Only the site address goes with links and requests: no console path in any visit count.
+	referrer: "strict-origin",
 	icons: { icon: `${process.env.NEXT_PUBLIC_BASE_PATH}/mark.svg` },
 };
 export const viewport: Viewport = {
