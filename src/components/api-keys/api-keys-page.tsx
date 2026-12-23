@@ -18,7 +18,7 @@ import { useState } from "react";
 
 import type { Key } from "@/cheapseek/api";
 import { keysOptions, meOptions, useApi } from "@/cheapseek/context";
-import { ago, currency, date } from "@/cheapseek/format";
+import { ago, currency, date, dollars } from "@/cheapseek/format";
 import {
 	BusyButton,
 	ConsoleLink,
@@ -30,6 +30,7 @@ import {
 	LoadMore,
 	PageHeader,
 } from "@/components/common";
+import { ConnectCard } from "@/components/connect";
 import { useOpen } from "@/components/shell/actions";
 import {
 	AlertDialog,
@@ -71,10 +72,11 @@ const filterNames: Record<Filter, string> = {
 	revoked: "Revoked",
 };
 
-const periodNames = {
-	day: "a day",
-	month: "a month",
-	total: "in total",
+/** The API counts from the start of the limit's day or month, or everything when there is no limit. */
+const spentSince = {
+	day: "today (UTC)",
+	month: "this month (UTC)",
+	total: "all time",
 } as const;
 
 function state(row: Key) {
@@ -99,20 +101,28 @@ function StatusBadge({ row }: { row: Key }) {
 	);
 }
 
-function SpendLimit({ row }: { row: Key }) {
-	if (!row.spendCap) return <span className="text-muted-foreground">No limit</span>;
+function Spent({ row }: { row: Key }) {
+	if (!row.spendCap)
+		return (
+			<div className="text-xs tabular-nums">
+				<p>
+					{dollars(row.spentInPeriodMicroUsd)} {spentSince.total}
+				</p>
+				<p className="text-muted-foreground mt-0.5">No limit</p>
+			</div>
+		);
 	const { amountMicroUsd, period } = row.spendCap;
 	const share = (row.spentInPeriodMicroUsd / amountMicroUsd) * 100;
 	return (
-		<div className="max-w-56 space-y-1.5">
+		<div className="max-w-56 space-y-1.5 whitespace-normal">
 			<p
 				className={cn(
 					"text-xs tabular-nums",
 					share >= 100 ? "text-destructive" : share >= 80 && "text-warning",
 				)}
 			>
-				{currency(row.spentInPeriodMicroUsd / 10000)} of{" "}
-				{currency(amountMicroUsd / 10000)} {periodNames[period]}
+				{dollars(row.spentInPeriodMicroUsd)} of{" "}
+				{currency(amountMicroUsd / 10000)} {spentSince[period]}
 			</p>
 			<Progress
 				aria-label={`${row.name} spend limit used`}
@@ -328,7 +338,7 @@ export function ApiKeysPage() {
 						)}
 						{!!shown.length && (
 							<>
-								<div className="hidden md:block">
+								<div className="hidden lg:block">
 									<Table>
 										<TableHeader>
 											<TableRow>
@@ -337,7 +347,7 @@ export function ApiKeysPage() {
 												<TableHead>Status</TableHead>
 												<TableHead className="hidden xl:table-cell">Created</TableHead>
 												<TableHead>Last Used</TableHead>
-												<TableHead>Spend Limit</TableHead>
+												<TableHead>Spent</TableHead>
 												<TableHead>
 													<span className="sr-only">Actions</span>
 												</TableHead>
@@ -363,7 +373,7 @@ export function ApiKeysPage() {
 														{row.lastUsedAt ? ago(row.lastUsedAt) : "Never"}
 													</TableCell>
 													<TableCell>
-														<SpendLimit row={row} />
+														<Spent row={row} />
 													</TableCell>
 													<TableCell className="text-right">{menu(row)}</TableCell>
 												</TableRow>
@@ -371,7 +381,7 @@ export function ApiKeysPage() {
 										</TableBody>
 									</Table>
 								</div>
-								<ul className="space-y-3 md:hidden">
+								<ul className="space-y-3 lg:hidden">
 									{shown.map((row) => (
 										<li key={row.id} className="bg-card rounded-lg border p-4">
 											<div className="flex items-start justify-between gap-3">
@@ -398,9 +408,9 @@ export function ApiKeysPage() {
 											</div>
 											<div className="mt-3 text-sm">
 												<p className="text-muted-foreground mb-1 font-sans text-xs">
-													Spend limit
+													Spent
 												</p>
-												<SpendLimit row={row} />
+												<Spent row={row} />
 												<div className="mt-2">{expiry(row)}</div>
 											</div>
 										</li>
@@ -418,6 +428,7 @@ export function ApiKeysPage() {
 					</div>
 				)}
 			</div>
+			<ConnectCard />
 			{revoking && (
 				<RevokeDialog
 					key={revoking.row.id}

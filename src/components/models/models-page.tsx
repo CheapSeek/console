@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import type { Model } from "@/cheapseek/api";
+import { apiBase } from "@/cheapseek/config";
 import { meOptions, modelsOptions, useAccount, useApi } from "@/cheapseek/context";
 import { integer, tokenRate } from "@/cheapseek/format";
 import {
@@ -27,6 +28,7 @@ import {
 	PageHeader,
 	Segmented,
 } from "@/components/common";
+import { CopyValue } from "@/components/connect";
 import { Badge } from "@/lib/components/badge";
 import { Input } from "@/lib/components/input";
 import {
@@ -205,9 +207,13 @@ export function ModelsPage() {
 	return (
 		<div className="space-y-4 p-4 pt-6 md:p-8">
 			<PageHeader
+				wide
 				title="Models"
 				description={`${soon ? `${list!.length - soon} models answer today and ${soon} more open soon. They work` : "Every model works"} with any of your API keys, in OpenAI and Anthropic formats. Prices are in USD per 1M tokens.`}
-			/>
+			>
+				<span className="text-muted-foreground text-sm">Base URL</span>
+				<CopyValue label="Base URL" value={apiBase} />
+			</PageHeader>
 			<div className="flex flex-wrap items-center gap-3">
 				<div className="relative w-full sm:w-64">
 					<SearchIcon className="text-muted-foreground absolute left-2.5 top-1/2 size-4 -translate-y-1/2" />

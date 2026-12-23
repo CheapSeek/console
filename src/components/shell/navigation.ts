@@ -2,6 +2,7 @@ import {
 	Activity,
 	BarChart3,
 	BotMessageSquare,
+	Bug,
 	ChartPie,
 	Code,
 	CreditCard,
@@ -18,7 +19,7 @@ import {
 	type LucideIcon,
 } from "lucide-react";
 
-import { sitePath, sourceDownload, sourceUrl } from "@/cheapseek/config";
+import { consolePath, sitePath, sourceDownload, sourceUrl } from "@/cheapseek/config";
 
 export interface NavItem {
 	href: string;
@@ -26,6 +27,8 @@ export interface NavItem {
 	icon: LucideIcon;
 	/** A page of the public website. */
 	external?: boolean;
+	/** Adds the page it is opened from to the address: the path only, never the query. */
+	addsPage?: boolean;
 	/** A file to download, such as this console’s source code. */
 	download?: boolean;
 	/** Shown with sample data only, until the Console API can fill the page. */
@@ -33,6 +36,10 @@ export interface NavItem {
 	/** personal: the personal account only. managers: also a team owner or admin. */
 	for?: "personal" | "managers";
 }
+
+/** The address to open, from the page at `pathname` (without the console's base). */
+export const addressOf = (item: NavItem, pathname: string) =>
+	item.addsPage ? `${item.href}=${consolePath(pathname)}` : item.href;
 
 export const home: NavItem = {
 	href: "/",
@@ -81,6 +88,13 @@ export const sections: readonly { title: string; items: readonly NavItem[] }[] =
 				label: "Documentation",
 				icon: FileText,
 				external: true,
+			},
+			{
+				href: sitePath("contact/#problem"),
+				label: "Report a problem",
+				icon: Bug,
+				external: true,
+				addsPage: true,
 			},
 			{
 				href: sitePath("agents/"),

@@ -47,4 +47,17 @@ const completion = await client.chat.completions.create({
 });
 console.log(completion.choices[0].message.content);`,
 	},
+	{
+		id: "anthropic",
+		label: "Anthropic",
+		code: `curl ${apiBase}/messages \\
+  -H "x-api-key: $CHEAPSEEK_API_KEY" \\
+  -H "anthropic-version: 2023-06-01" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${leadModel.id}",
+    "max_tokens": 1024,
+    "messages": [{"role": "user", "content": "Hello"}]
+  }'`,
+	},
 ] as const;

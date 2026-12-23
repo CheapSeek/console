@@ -8,6 +8,7 @@ import {
 	Loader2,
 	RotateCw,
 	TriangleAlert,
+	X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -74,13 +75,21 @@ export function PageHeader({
 	title,
 	description,
 	children,
+	wide,
 }: {
 	title: string;
 	description?: ReactNode;
 	children?: ReactNode;
+	/** What is beside the title needs room, so on a tablet it goes under it. */
+	wide?: boolean;
 }) {
 	return (
-		<div className="flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
+		<div
+			className={cn(
+				"flex flex-col items-start justify-between gap-3",
+				wide ? "lg:flex-row lg:items-center" : "md:flex-row md:items-center",
+			)}
+		>
 			<div>
 				<h1 className="font-display text-3xl font-semibold tracking-tight">
 					{title}
@@ -138,7 +147,7 @@ export function Segmented<Value extends string>({
 					aria-pressed={value === option.value}
 					onClick={() => onChange(option.value)}
 					className={cn(
-						"cursor-pointer rounded-md px-3 py-1 font-sans text-xs font-medium transition-colors max-md:py-2",
+						"cursor-pointer rounded-md px-3 py-1 max-[23rem]:px-2 font-sans text-xs font-medium transition-colors max-md:py-2",
 						value === option.value
 							? "bg-foreground text-background"
 							: "text-muted-foreground hover:text-foreground",
@@ -165,7 +174,7 @@ export function useCopy() {
 			setState("failed");
 		}
 	}
-	return { state, copy };
+	return { state, copy, reset: () => setState("idle") };
 }
 
 export function CopyButton({
@@ -181,20 +190,26 @@ export function CopyButton({
 	return (
 		<button
 			type="button"
-			aria-label={label}
+			aria-label={state === "failed" ? `Couldn’t copy. ${label}` : label}
 			title={state === "failed" ? "Couldn’t copy" : label}
 			onClick={() => void copy(value)}
 			className={cn(
 				"text-muted-foreground hover:text-foreground inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors",
 				className,
+				state === "failed" && "text-destructive w-auto gap-1 px-1.5 max-md:w-auto",
 			)}
 		>
 			{state === "copied" ? (
 				<Check className="text-positive size-3.5" />
+			) : state === "failed" ? (
+				<X className="size-3.5" />
 			) : (
 				<Copy className="size-3.5" />
 			)}
-			<span role="status" className="sr-only">
+			<span
+				role="status"
+				className={state === "failed" ? "font-sans text-xs whitespace-nowrap" : "sr-only"}
+			>
 				{state === "copied" ? "Copied" : state === "failed" ? "Couldn’t copy" : ""}
 			</span>
 		</button>

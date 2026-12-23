@@ -48,7 +48,7 @@ import {
 
 import { AccountSwitcher } from "./account-switcher";
 import { useOpen } from "./actions";
-import { home, sections, type NavItem } from "./navigation";
+import { addressOf, home, sections, type NavItem } from "./navigation";
 
 /** The logo: the mark with the lowercase wordmark and its orange dot. */
 export function Brand() {
@@ -76,7 +76,8 @@ function NavRow({
 	onNavigate: () => void;
 	children?: ReactNode;
 }) {
-	const isActive = usePathname() === item.href;
+	const pathname = usePathname();
+	const isActive = pathname === item.href;
 	const content = (
 		<>
 			<item.icon />
@@ -96,7 +97,7 @@ function NavRow({
 					</a>
 				) : item.external ? (
 					<a
-						href={item.href}
+						href={addressOf(item, pathname)}
 						target="_blank"
 						rel="noopener noreferrer"
 						onClick={onNavigate}
@@ -174,6 +175,13 @@ const userLinks = [
 function UserMenu({ onNavigate }: { onNavigate: () => void }) {
 	const me = useQuery(meOptions(useApi()));
 	const session = useSession();
+	const { isMobile } = useSidebar();
+	// The phone sidebar holds the focus and the taps until it has slid away.
+	function manage() {
+		if (!isMobile) return session.manage();
+		onNavigate();
+		setTimeout(session.manage, 400);
+	}
 	const user = me.data?.user;
 	const name = user?.name || user?.email || "Account";
 	const initials = name
@@ -216,7 +224,7 @@ function UserMenu({ onNavigate }: { onNavigate: () => void }) {
 						</ConsoleLink>
 					</DropdownMenuItem>
 				))}
-				<DropdownMenuItem onSelect={session.manage}>
+				<DropdownMenuItem onSelect={manage}>
 					<Shield className="mr-2 size-4" />
 					Sign-in and security
 				</DropdownMenuItem>
@@ -238,6 +246,7 @@ export function ConsoleSidebar() {
 	const account = useAccount();
 	const router = useRouter();
 	const toHref = useConsoleHref();
+	const pathname = usePathname();
 	const [query, setQuery] = useState("");
 	const search = useRef<HTMLInputElement>(null);
 
@@ -307,7 +316,11 @@ export function ConsoleSidebar() {
 							if (event.key !== "Enter" || !first) return;
 							event.preventDefault();
 							if (first.external)
-								window.open(first.href, "_blank", "noopener,noreferrer");
+								window.open(
+									addressOf(first, pathname),
+									"_blank",
+									"noopener,noreferrer",
+								);
 							else router.push(toHref(first.href));
 							leave();
 							search.current?.blur();

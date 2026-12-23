@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { limitsOptions, meOptions, useApi } from "@/cheapseek/context";
+import { sitePath } from "@/cheapseek/config";
 import { gatewayErrors } from "@/cheapseek/errors";
 import { wholeCurrency } from "@/cheapseek/format";
 import { className, pass, resellerTerms } from "@/cheapseek/plans";
@@ -144,6 +145,22 @@ export function LimitsPage() {
 							</Table>
 						) : (
 							waiting
+						)}
+						{data && me.data && (
+							<p className="text-muted-foreground mt-4 text-sm">
+								Need more?{" "}
+								{me.data.priceClass === "payg" &&
+									`${pass.name} gives you ${(data.tiers.find((tier) => tier.current) ?? data.tiers[0]!).member} at once. For more than that, `}
+								<a
+									href={sitePath("contact/")}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="text-foreground underline underline-offset-4"
+								>
+									{me.data.priceClass === "payg" ? "write to us" : "Write to us"}
+								</a>
+								.
+							</p>
 						)}
 					</CardContent>
 				</Card>
